@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Gesdinet\JWTRefreshTokenBundle\Tests\Unit;
 
 use DateTime;
-use DateTimeInterface;
+use DateTimeImmutable;
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface;
 use Gesdinet\JWTRefreshTokenBundle\Tests\Services\UserCreator;
 use PHPUnit\Framework\TestCase;
@@ -49,7 +49,7 @@ abstract class AbstractRefreshToken extends TestCase
 
     public function testHasAValidTimestamp(): void
     {
-        $this->assertInstanceOf(DateTimeInterface::class, $this->refreshToken->getValid());
+        $this->assertInstanceOf(DateTimeImmutable::class, $this->refreshToken->getValid());
     }
 
     public function testValid(): void

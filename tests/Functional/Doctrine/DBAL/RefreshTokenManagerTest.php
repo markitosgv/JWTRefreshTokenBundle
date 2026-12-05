@@ -6,6 +6,7 @@ namespace Gesdinet\JWTRefreshTokenBundle\Tests\Functional\Doctrine\DBAL;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Types\Types;
 use Gesdinet\JWTRefreshTokenBundle\Doctrine\DBAL\RefreshTokenManager;
 use Gesdinet\JWTRefreshTokenBundle\Doctrine\DBAL\TableSchemaManager;
 use Gesdinet\JWTRefreshTokenBundle\Entity\RefreshToken;
@@ -390,7 +391,7 @@ class RefreshTokenManagerTest extends TestCase
         $this->assertInstanceOf(RefreshToken::class, $revoked[0]);
         $this->assertSame('expired-token', $revoked[0]->getRefreshToken());
         $this->assertSame('testuser', $revoked[0]->getUsername());
-        $this->assertInstanceOf(\DateTimeInterface::class, $revoked[0]->getValid());
+        $this->assertInstanceOf(\DateTimeImmutable::class, $revoked[0]->getValid());
     }
 
     public function testRefusesToSaveATokenWithoutItsValue(): void
@@ -531,5 +532,28 @@ class RefreshTokenManagerTest extends TestCase
         $this->expectException(\Throwable::class);
 
         $this->manager->revokeAllInvalid();
+    }
+
+    public function testHonoursACustomMutableDateTimeColumnType(): void
+    {
+        $manager = new RefreshTokenManager(
+            $this->connection,
+            RefreshTokenManagerInterface::DEFAULT_BATCH_SIZE,
+            'refresh_tokens',
+            RefreshToken::class,
+            [
+                'id' => ['name' => 'id', 'type' => Types::INTEGER],
+                'refreshToken' => ['name' => 'refresh_token', 'type' => Types::STRING],
+                'username' => ['name' => 'username', 'type' => Types::STRING],
+                'valid' => ['name' => 'valid', 'type' => Types::DATETIME_MUTABLE],
+            ]
+        );
+
+        $token = RefreshToken::createForUserWithTtl('mutable-column-token', UserCreator::create('someone'), 600);
+        $manager->save($token);
+
+        $stored = $manager->get('mutable-column-token');
+        $this->assertInstanceOf(RefreshToken::class, $stored);
+        $this->assertInstanceOf(\DateTime::class, $stored->getValid());
     }
 }
