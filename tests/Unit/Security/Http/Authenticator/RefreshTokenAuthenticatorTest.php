@@ -161,7 +161,7 @@ final class RefreshTokenAuthenticatorTest extends TestCase
         $this->refreshTokenManager
             ->expects($this->atLeastOnce())
             ->method('save')
-            ->with($this->equalTo($refreshToken));
+            ->with($refreshToken);
 
         $this->assertInstanceOf(Passport::class, $this->refreshTokenAuthenticator->authenticate($request));
     }

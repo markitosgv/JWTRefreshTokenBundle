@@ -57,7 +57,7 @@ final class RefreshRateLimiterTest extends TestCase
         } catch (TooManyRefreshRequestsException $refused) {
             $retryAfter = $refused->getRetryAfter();
 
-            $this->assertNotNull($retryAfter);
+            $this->assertInstanceOf(\DateTimeImmutable::class, $retryAfter);
             $this->assertGreaterThan(time(), $retryAfter->getTimestamp());
         }
     }

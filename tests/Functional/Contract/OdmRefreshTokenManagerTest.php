@@ -54,7 +54,7 @@ final class OdmRefreshTokenManagerTest extends ODMTestCase
     {
         $manager = $this->manager();
 
-        \assert($manager instanceof ExpiredRefreshTokenManagerInterface);
+        $this->assertInstanceOf(ExpiredRefreshTokenManagerInterface::class, $manager);
 
         return $manager;
     }
@@ -63,7 +63,7 @@ final class OdmRefreshTokenManagerTest extends ODMTestCase
     {
         $manager = $this->manager();
 
-        \assert($manager instanceof RevokeRefreshTokenManagerInterface);
+        $this->assertInstanceOf(RevokeRefreshTokenManagerInterface::class, $manager);
 
         return $manager;
     }
@@ -72,7 +72,7 @@ final class OdmRefreshTokenManagerTest extends ODMTestCase
     {
         $manager = $this->manager();
 
-        \assert($manager instanceof ListRefreshTokenManagerInterface);
+        $this->assertInstanceOf(ListRefreshTokenManagerInterface::class, $manager);
 
         return $manager;
     }

@@ -19,9 +19,9 @@ final class ValidateDBALConnectionCompilerPassTest extends AbstractCompilerPassT
 
     public function test_says_nothing_when_no_connection_is_configured(): void
     {
-        $this->compile();
+        $this->expectNotToPerformAssertions();
 
-        $this->addToAssertionCount(1);
+        $this->compile();
     }
 
     public function test_says_nothing_when_the_connection_is_there(): void
@@ -29,9 +29,9 @@ final class ValidateDBALConnectionCompilerPassTest extends AbstractCompilerPassT
         $this->registerService('doctrine.dbal.default_connection', \stdClass::class);
         $this->setParameter('gesdinet_jwt_refresh_token.dbal.connection', 'doctrine.dbal.default_connection');
 
-        $this->compile();
+        $this->expectNotToPerformAssertions();
 
-        $this->addToAssertionCount(1);
+        $this->compile();
     }
 
     public function test_rejects_a_connection_configured_as_an_empty_string(): void

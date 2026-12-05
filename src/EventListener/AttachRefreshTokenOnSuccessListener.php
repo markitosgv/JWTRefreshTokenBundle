@@ -243,127 +243,190 @@ final class AttachRefreshTokenOnSuccessListener
 
         // Extract refreshToken from the request, treating an empty value as no value at all so the
         // checks below only have to care about null
-        $refreshTokenString = $this->extractor->getRefreshToken($request, $options['token_parameter_name']);
+        $refreshTokenString = $this->extractRefreshToken($request, $options['token_parameter_name']);
 
-        if ('' === $refreshTokenString || '0' === $refreshTokenString) {
-            $refreshTokenString = null;
-        }
-
-        // How long the token being replaced had left, read before it goes
         $remainingTtl = null;
-
-        // The chain the token being replaced belonged to, likewise read before it goes, along with
-        // when that chain itself runs out
         $inheritedFamily = null;
         $inheritedFamilyValid = null;
 
         // Remove the current refreshToken if it is single-use
         if (null !== $refreshTokenString && true === $options['single_use']) {
-            // Held before the variable is cleared: this is the value the client sent, and a replay
-            // will arrive with the same one. What the model carries may be a hash of it
-            $presentedToken = $refreshTokenString;
-
-            $authenticatedWith = $this->authenticatedWith($refreshTokenString);
-            $refreshToken = $authenticatedWith ?? $this->refreshTokenManager->get($refreshTokenString);
+            [$remainingTtl, $inheritedFamily, $inheritedFamilyValid] = $this->consumeSingleUseToken($refreshTokenString);
             $refreshTokenString = null;
-
-            if (null !== $refreshToken && $this->spend($presentedToken, $refreshToken)) {
-                $remainingTtl = $this->remainingTtl($refreshToken);
-
-                if ($refreshToken instanceof FamilyAwareRefreshTokenInterface) {
-                    $inheritedFamily = $refreshToken->getFamily();
-                    $inheritedFamilyValid = $refreshToken->getFamilyValid();
-                }
-            } elseif (null !== $authenticatedWith) {
-                // The token this request authenticated with was spent by another one in the
-                // meantime, so it is refused as a replay would be, and nobody stays signed in on it
-                $this->tokenStorage?->setToken(null);
-
-                throw new TokenNotFoundException();
-            }
         }
-
-        // Set or create the refreshTokenString
-        $issuedToken = null;
 
         if (null !== $refreshTokenString) {
-            $data[$options['token_parameter_name']] = $refreshTokenString;
-
-            // Only read back when the expiry is going to be used, either in the body or on the
-            // cookie
-            if ($options['return_expiration'] || $this->cookieSettings['enabled']) {
-                $issuedToken = $this->authenticatedWith($refreshTokenString) ?? $this->refreshTokenManager->get($refreshTokenString);
-            }
-
-            if ($options['return_expiration']) {
-                $data[$options['return_expiration_parameter_name']] = $issuedToken?->getValid()?->getTimestamp() ?? 0;
-            }
+            $issuedToken = $this->reuseExistingToken($refreshTokenString, $options, $data);
         } else {
-            // Starting the ttl over on every rotation means refreshing can be chained for as long
-            // as the user keeps at it, so the replacement can be made to end when the token it
-            // replaces would have
-            $refreshToken = $this->refreshTokenGenerator->createForUserWithTtl(
-                $user,
-                $options['single_use_ttl_update'] || null === $remainingTtl ? $options['ttl'] : $remainingTtl
-            );
-
-            // A refresh carries on the chain it came from; anything else is the start of one. An
-            // unknown token being refreshed also starts one, since there is nothing to carry on.
-            if ($refreshToken instanceof FamilyAwareRefreshTokenInterface) {
-                $refreshToken->setFamily($inheritedFamily ?? bin2hex(random_bytes(16)));
-
-                $familyValid = $inheritedFamilyValid ?? self::newFamilyDeadline($options['max_session_lifetime']);
-
-                if (null !== $familyValid) {
-                    $refreshToken->setFamilyValid($familyValid);
-
-                    // The chain's ceiling is not a ttl of its own: it cuts the token's expiry short
-                    // when the chain would end first, which is the whole point of having it
-                    $this->capExpiryAt($refreshToken, $familyValid);
-                }
-            }
-
-            // Read before storing: a manager that hashes the token keeps the hash on the model,
-            // since what is stored is all it may ever hand back. This is the only moment the value
-            // the client is given exists
-            $refreshTokenString = $refreshToken->getRefreshToken();
-
-            $this->refreshTokenManager->save($refreshToken);
-            $this->enforceTheTokenLimit($user, $options['max_tokens_per_user']);
-            $issuedToken = $refreshToken;
+            $issuedToken = $this->issueReplacementToken($user, $options, $remainingTtl, $inheritedFamily, $inheritedFamilyValid);
+            $refreshTokenString = $issuedToken->getRefreshToken();
             $data[$options['token_parameter_name']] = $refreshTokenString;
 
             if ($options['return_expiration']) {
-                $data[$options['return_expiration_parameter_name']] = $refreshToken->getValid()?->getTimestamp() ?? 0;
+                $data[$options['return_expiration_parameter_name']] = $issuedToken->getValid()?->getTimestamp() ?? 0;
             }
         }
 
-        // Add a response cookie if enabled
         if ($this->cookieSettings['enabled']) {
-            $event->getResponse()->headers->setCookie(
-                new Cookie(
-                    $options['token_parameter_name'],
-                    $refreshTokenString,
-                    // The cookie goes when the token does, which is not a ttl from now once the
-                    // replacement inherits the expiry of the one it replaced
-                    $issuedToken?->getValid()?->getTimestamp() ?? time() + $options['ttl'],
-                    $this->cookieSettings['path'],
-                    $this->cookieSettings['domain'],
-                    $this->cookieSettings['secure'],
-                    $this->cookieSettings['http_only'],
-                    false,
-                    $this->cookieSettings['same_site'],
-                    $this->cookieSettings['partitioned'],
-                )
-            );
+            $this->attachCookie($event, $options, $refreshTokenString, $issuedToken, $data);
+        }
 
-            // Remove the refreshTokenString from the response body
-            if ($this->cookieSettings['remove_token_from_body']) {
-                unset($data[$options['token_parameter_name']]);
+        $event->setData($data);
+    }
+
+    private function extractRefreshToken(Request $request, string $parameterName): ?string
+    {
+        $refreshTokenString = $this->extractor->getRefreshToken($request, $parameterName);
+
+        return '' === $refreshTokenString || '0' === $refreshTokenString ? null : $refreshTokenString;
+    }
+
+    /**
+     * @return array{?int, ?string, ?\DateTimeInterface}
+     */
+    private function consumeSingleUseToken(string $presentedToken): array
+    {
+        $authenticatedWith = $this->authenticatedWith($presentedToken);
+        $refreshToken = $authenticatedWith ?? $this->refreshTokenManager->get($presentedToken);
+
+        if (null !== $refreshToken && $this->spend($presentedToken, $refreshToken)) {
+            $remainingTtl = $this->remainingTtl($refreshToken);
+            $inheritedFamily = $refreshToken instanceof FamilyAwareRefreshTokenInterface ? $refreshToken->getFamily() : null;
+            $inheritedFamilyValid = $refreshToken instanceof FamilyAwareRefreshTokenInterface ? $refreshToken->getFamilyValid() : null;
+
+            return [$remainingTtl, $inheritedFamily, $inheritedFamilyValid];
+        }
+
+        if (null !== $authenticatedWith) {
+            // The token this request authenticated with was spent by another one in the
+            // meantime, so it is refused as a replay would be, and nobody stays signed in on it
+            $this->tokenStorage?->setToken(null);
+
+            throw new TokenNotFoundException();
+        }
+
+        return [null, null, null];
+    }
+
+    /**
+     * @param array{
+     *     ttl: int,
+     *     token_parameter_name: string,
+     *     single_use: bool,
+     *     single_use_ttl_update: bool,
+     *     return_expiration: bool,
+     *     return_expiration_parameter_name: string,
+     *     max_session_lifetime: ?int,
+     *     max_tokens_per_user: int<1, max>|null,
+     * } $options
+     * @param array<mixed> $data
+     */
+    private function reuseExistingToken(string $refreshTokenString, array $options, array &$data): ?RefreshTokenInterface
+    {
+        $data[$options['token_parameter_name']] = $refreshTokenString;
+        $issuedToken = null;
+
+        // Only read back when the expiry is going to be used, either in the body or on the cookie
+        if ($options['return_expiration'] || $this->cookieSettings['enabled']) {
+            $issuedToken = $this->authenticatedWith($refreshTokenString) ?? $this->refreshTokenManager->get($refreshTokenString);
+        }
+
+        if ($options['return_expiration']) {
+            $data[$options['return_expiration_parameter_name']] = $issuedToken?->getValid()?->getTimestamp() ?? 0;
+        }
+
+        return $issuedToken;
+    }
+
+    /**
+     * @param array{
+     *     ttl: int,
+     *     token_parameter_name: string,
+     *     single_use: bool,
+     *     single_use_ttl_update: bool,
+     *     return_expiration: bool,
+     *     return_expiration_parameter_name: string,
+     *     max_session_lifetime: ?int,
+     *     max_tokens_per_user: int<1, max>|null,
+     * } $options
+     */
+    private function issueReplacementToken(
+        UserInterface $user,
+        array $options,
+        ?int $remainingTtl,
+        ?string $inheritedFamily,
+        ?\DateTimeInterface $inheritedFamilyValid,
+    ): RefreshTokenInterface {
+        // Starting the ttl over on every rotation means refreshing can be chained for as long
+        // as the user keeps at it, so the replacement can be made to end when the token it
+        // replaces would have
+        $refreshToken = $this->refreshTokenGenerator->createForUserWithTtl(
+            $user,
+            $options['single_use_ttl_update'] || null === $remainingTtl ? $options['ttl'] : $remainingTtl
+        );
+
+        // A refresh carries on the chain it came from; anything else is the start of one. An
+        // unknown token being refreshed also starts one, since there is nothing to carry on.
+        if ($refreshToken instanceof FamilyAwareRefreshTokenInterface) {
+            $refreshToken->setFamily($inheritedFamily ?? bin2hex(random_bytes(16)));
+
+            $familyValid = $inheritedFamilyValid ?? self::newFamilyDeadline($options['max_session_lifetime']);
+
+            if (null !== $familyValid) {
+                $refreshToken->setFamilyValid($familyValid);
+
+                // The chain's ceiling is not a ttl of its own: it cuts the token's expiry short
+                // when the chain would end first, which is the whole point of having it
+                $this->capExpiryAt($refreshToken, $familyValid);
             }
         }
 
-        // Set response data
-        $event->setData($data);
+        $this->refreshTokenManager->save($refreshToken);
+        $this->enforceTheTokenLimit($user, $options['max_tokens_per_user']);
+
+        return $refreshToken;
+    }
+
+    /**
+     * @param array{
+     *     ttl: int,
+     *     token_parameter_name: string,
+     *     single_use: bool,
+     *     single_use_ttl_update: bool,
+     *     return_expiration: bool,
+     *     return_expiration_parameter_name: string,
+     *     max_session_lifetime: ?int,
+     *     max_tokens_per_user: int<1, max>|null,
+     * } $options
+     * @param array<mixed> $data
+     */
+    private function attachCookie(
+        AuthenticationSuccessEvent $event,
+        array $options,
+        ?string $refreshTokenString,
+        ?RefreshTokenInterface $issuedToken,
+        array &$data,
+    ): void {
+        $event->getResponse()->headers->setCookie(
+            new Cookie(
+                $options['token_parameter_name'],
+                $refreshTokenString,
+                // The cookie goes when the token does, which is not a ttl from now once the
+                // replacement inherits the expiry of the one it replaced
+                $issuedToken?->getValid()?->getTimestamp() ?? time() + $options['ttl'],
+                $this->cookieSettings['path'],
+                $this->cookieSettings['domain'],
+                $this->cookieSettings['secure'],
+                $this->cookieSettings['http_only'],
+                false,
+                $this->cookieSettings['same_site'],
+                $this->cookieSettings['partitioned'],
+            )
+        );
+
+        // Remove the refreshTokenString from the response body
+        if ($this->cookieSettings['remove_token_from_body']) {
+            unset($data[$options['token_parameter_name']]);
+        }
     }
 }

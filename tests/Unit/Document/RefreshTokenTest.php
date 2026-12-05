@@ -9,7 +9,7 @@ use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface;
 use Gesdinet\JWTRefreshTokenBundle\Tests\Unit\AbstractRefreshToken;
 use Symfony\Component\Security\Core\User\UserInterface;
 
-class RefreshTokenTest extends AbstractRefreshToken
+final class RefreshTokenTest extends AbstractRefreshToken
 {
     protected function createRefreshToken(string $refreshToken, UserInterface $user, int $ttl): RefreshTokenInterface
     {

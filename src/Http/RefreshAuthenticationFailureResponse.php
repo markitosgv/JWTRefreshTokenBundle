@@ -26,7 +26,7 @@ final class RefreshAuthenticationFailureResponse extends JsonResponse
     #[\Override]
     public function setData(mixed $data = []): static
     {
-        return parent::setData((array) $data + ['code' => $this->statusCode, 'message' => $this->getMessage()]);
+        return parent::setData((array) $data + ['code' => $this->statusCode, 'message' => $this->message]);
     }
 
     public function setMessage(string $message): self

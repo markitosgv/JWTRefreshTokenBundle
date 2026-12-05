@@ -58,7 +58,7 @@ final class RevocationRecordingOrmRefreshTokenManagerTest extends ORMTestCase
         $manager = $this->manager();
         $manager->save(RefreshToken::createForUserWithTtl('a-token', UserCreator::create('someone'), 600));
 
-        \assert($manager instanceof RevokeRefreshTokenManagerInterface);
+        $this->assertInstanceOf(RevokeRefreshTokenManagerInterface::class, $manager);
 
         $this->assertSame(1, $manager->revokeAllForUser(UserCreator::create('someone')));
 
@@ -79,7 +79,7 @@ final class RevocationRecordingOrmRefreshTokenManagerTest extends ORMTestCase
         $manager->save(RefreshToken::createForUserWithTtl('the-old-one', UserCreator::create('someone'), 600));
         $manager->save(RefreshToken::createForUserWithTtl('the-new-one', UserCreator::create('someone'), 900));
 
-        \assert($manager instanceof RevokeRefreshTokenManagerInterface);
+        $this->assertInstanceOf(RevokeRefreshTokenManagerInterface::class, $manager);
 
         $manager->revokeAllButNewestForUser(UserCreator::create('someone'), 1);
 
@@ -98,7 +98,7 @@ final class RevocationRecordingOrmRefreshTokenManagerTest extends ORMTestCase
         $token->setFamily('a-chain');
         $manager->save($token);
 
-        \assert($manager instanceof FamilyRefreshTokenManagerInterface);
+        $this->assertInstanceOf(FamilyRefreshTokenManagerInterface::class, $manager);
 
         $manager->revokeFamily('a-chain');
 
@@ -115,7 +115,7 @@ final class RevocationRecordingOrmRefreshTokenManagerTest extends ORMTestCase
         $manager = $this->manager();
         $manager->save(RefreshToken::createForUserWithTtl('long-gone', UserCreator::create('someone'), -600));
 
-        \assert($manager instanceof ExpiredRefreshTokenManagerInterface);
+        $this->assertInstanceOf(ExpiredRefreshTokenManagerInterface::class, $manager);
 
         $this->assertSame(1, $manager->revokeAllExpired());
 
@@ -155,7 +155,7 @@ final class RevocationRecordingOrmRefreshTokenManagerTest extends ORMTestCase
     {
         $manager = $this->manager();
 
-        \assert($manager instanceof ExpiredRefreshTokenManagerInterface);
+        $this->assertInstanceOf(ExpiredRefreshTokenManagerInterface::class, $manager);
 
         return $manager;
     }
@@ -164,7 +164,7 @@ final class RevocationRecordingOrmRefreshTokenManagerTest extends ORMTestCase
     {
         $manager = $this->manager();
 
-        \assert($manager instanceof RevokeRefreshTokenManagerInterface);
+        $this->assertInstanceOf(RevokeRefreshTokenManagerInterface::class, $manager);
 
         return $manager;
     }
@@ -173,7 +173,7 @@ final class RevocationRecordingOrmRefreshTokenManagerTest extends ORMTestCase
     {
         $manager = $this->manager();
 
-        \assert($manager instanceof ListRefreshTokenManagerInterface);
+        $this->assertInstanceOf(ListRefreshTokenManagerInterface::class, $manager);
 
         return $manager;
     }

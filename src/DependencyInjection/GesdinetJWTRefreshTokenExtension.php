@@ -27,11 +27,15 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 /**
  * @internal
+ *
+ * @phpstan-type MergedConfig array{ttl: int, ttl_update: bool, block_jwts_on_revocation: array{enabled: bool, cache: string, ttl: int, user_claim: string}, rate_limiter: array{enabled: bool, limiter: string, key: string}, reuse_detection: array{enabled: bool, cache: string, ttl: int}, max_session_lifetime: int|null, max_tokens_per_user: int|null, single_use: bool, single_use_ttl_update: bool, token_parameter_name: string, cookie?: array<string, mixed>, return_expiration: bool, return_expiration_parameter_name: string, refresh_token_class: class-string<\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface>, default_invalid_batch_size: int, refresh_token_manager: string|null, cache_pool: string|null, api_platform: array{enabled: bool}, block_previous_jwt: bool, hash_tokens: array{enabled: bool, accept_stored_in_the_clear: bool}, object_manager: string|null, dbal_connection: string|null, dbal_table_name: string, dbal_auto_create_table: bool, dbal_columns: array<string, array{name: string, type: string}>}
  */
 final class GesdinetJWTRefreshTokenExtension extends ConfigurableExtension
 {
     /**
-     * @param array{ttl: int, ttl_update: bool, block_jwts_on_revocation: array{enabled: bool, cache: string, ttl: int, user_claim: string}, rate_limiter: array{enabled: bool, limiter: string, key: string}, reuse_detection: array{enabled: bool, cache: string, ttl: int}, max_session_lifetime: int|null, max_tokens_per_user: int|null, single_use: bool, single_use_ttl_update: bool, token_parameter_name: string, cookie?: array<string, mixed>, return_expiration: bool, return_expiration_parameter_name: string, refresh_token_class: class-string<\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface>, default_invalid_batch_size: int, refresh_token_manager: string|null, cache_pool: string|null, api_platform: array{enabled: bool}, block_previous_jwt: bool, hash_tokens: array{enabled: bool, accept_stored_in_the_clear: bool}, object_manager: string|null, dbal_connection: string|null, dbal_table_name: string, dbal_auto_create_table: bool, dbal_columns: array<string, array{name: string, type: string}>} $mergedConfig
+     * @param MergedConfig $mergedConfig
+     *
+     * @phpstan-ignore method.childParameterType
      */
     #[\Override]
     protected function loadInternal(array $mergedConfig, ContainerBuilder $container): void
@@ -41,6 +45,17 @@ final class GesdinetJWTRefreshTokenExtension extends ConfigurableExtension
 
         $container->registerForAutoconfiguration(ExtractorInterface::class)->addTag('gesdinet_jwt_refresh_token.request_extractor');
 
+        $this->registerBaseParameters($container, $mergedConfig);
+        $this->configureSecurityFeatures($container, $loader, $mergedConfig);
+        $this->configureApiPlatform($container, $loader, $mergedConfig);
+        $this->configurePersistence($container, $loader, $mergedConfig);
+    }
+
+    /**
+     * @param MergedConfig $mergedConfig
+     */
+    private function registerBaseParameters(ContainerBuilder $container, array $mergedConfig): void
+    {
         $container->setParameter('gesdinet_jwt_refresh_token.ttl', $mergedConfig['ttl']);
         $container->setParameter('gesdinet_jwt_refresh_token.ttl_update', $mergedConfig['ttl_update']);
         $container->setParameter('gesdinet_jwt_refresh_token.max_tokens_per_user', $mergedConfig['max_tokens_per_user']);
@@ -60,14 +75,19 @@ final class GesdinetJWTRefreshTokenExtension extends ConfigurableExtension
         if (!$container->hasParameter('gesdinet_jwt_refresh_token.firewall_options')) {
             $container->setParameter('gesdinet_jwt_refresh_token.firewall_options', []);
         }
+    }
 
+    /**
+     * @param MergedConfig $mergedConfig
+     */
+    private function configureSecurityFeatures(ContainerBuilder $container, PhpFileLoader $loader, array $mergedConfig): void
+    {
         if ($mergedConfig['block_previous_jwt']) {
             $loader->load('block_previous_jwt.php');
         }
 
         if ($mergedConfig['hash_tokens']['enabled']) {
             $container->setParameter('gesdinet_jwt_refresh_token.hash_tokens.accept_stored_in_the_clear', $mergedConfig['hash_tokens']['accept_stored_in_the_clear']);
-
             $loader->load('hashed_manager.php');
         }
 
@@ -75,7 +95,6 @@ final class GesdinetJWTRefreshTokenExtension extends ConfigurableExtension
             $container->setAlias('gesdinet_jwt_refresh_token.block_jwts_on_revocation.cache', $mergedConfig['block_jwts_on_revocation']['cache']);
             $container->setParameter('gesdinet_jwt_refresh_token.block_jwts_on_revocation.ttl', $mergedConfig['block_jwts_on_revocation']['ttl']);
             $container->setParameter('gesdinet_jwt_refresh_token.block_jwts_on_revocation.user_claim', $mergedConfig['block_jwts_on_revocation']['user_claim']);
-
             $loader->load('block_jwts_on_revocation.php');
         }
 
@@ -92,7 +111,6 @@ final class GesdinetJWTRefreshTokenExtension extends ConfigurableExtension
 
             $container->setAlias('gesdinet_jwt_refresh_token.rate_limiter.limiter', $mergedConfig['rate_limiter']['limiter']);
             $container->setParameter('gesdinet_jwt_refresh_token.rate_limiter.key', $mergedConfig['rate_limiter']['key']);
-
             $loader->load('rate_limiter.php');
         }
 
@@ -106,37 +124,49 @@ final class GesdinetJWTRefreshTokenExtension extends ConfigurableExtension
 
             $container->setAlias('gesdinet_jwt_refresh_token.reuse_detection.cache', $mergedConfig['reuse_detection']['cache']);
             $container->setParameter('gesdinet_jwt_refresh_token.reuse_detection.ttl', $mergedConfig['reuse_detection']['ttl']);
-
             $loader->load('reuse_detection.php');
         }
+    }
 
-        if ($mergedConfig['api_platform']['enabled']) {
-            // @codeCoverageIgnoreStart
-            // api-platform/openapi is a development dependency of this bundle, so the interface is
-            // always there while the tests run and this branch cannot be reached from them. Taking
-            // it out of the test environment to exercise one throw would cost the OpenApiFactory
-            // tests, which are worth more.
-            if (!interface_exists(OpenApiFactoryInterface::class)) {
-                throw new RuntimeException('API Platform cannot be detected. Try running "composer require api-platform/core".');
-            }
-            // @codeCoverageIgnoreEnd
-
-            // The paths come from the firewall, so the parameter has to exist even when the
-            // authenticator is not configured on one
-            if (!$container->hasParameter('gesdinet_jwt_refresh_token.check_paths')) {
-                $container->setParameter('gesdinet_jwt_refresh_token.check_paths', []);
-            }
-
-            $loader->load('api_platform.php');
+    /**
+     * @param MergedConfig $mergedConfig
+     */
+    private function configureApiPlatform(ContainerBuilder $container, PhpFileLoader $loader, array $mergedConfig): void
+    {
+        if (!$mergedConfig['api_platform']['enabled']) {
+            return;
         }
 
+        // @codeCoverageIgnoreStart
+        // api-platform/openapi is a development dependency of this bundle, so the interface is
+        // always there while the tests run and this branch cannot be reached from them. Taking
+        // it out of the test environment to exercise one throw would cost the OpenApiFactory
+        // tests, which are worth more.
+        if (!interface_exists(OpenApiFactoryInterface::class)) {
+            throw new RuntimeException('API Platform cannot be detected. Try running "composer require api-platform/core".');
+        }
+        // @codeCoverageIgnoreEnd
+
+        // The paths come from the firewall, so the parameter has to exist even when the
+        // authenticator is not configured on one
+        if (!$container->hasParameter('gesdinet_jwt_refresh_token.check_paths')) {
+            $container->setParameter('gesdinet_jwt_refresh_token.check_paths', []);
+        }
+
+        $loader->load('api_platform.php');
+    }
+
+    /**
+     * @param MergedConfig $mergedConfig
+     */
+    private function configurePersistence(ContainerBuilder $container, PhpFileLoader $loader, array $mergedConfig): void
+    {
         if (null !== $mergedConfig['refresh_token_manager']) {
             // Nothing Doctrine is loaded, so the bundle runs on storage it knows nothing about
             $container->setAlias('gesdinet_jwt_refresh_token.refresh_token_manager', $mergedConfig['refresh_token_manager'])
                 ->setPublic(true);
         } elseif (null !== $mergedConfig['cache_pool']) {
             $container->setAlias('gesdinet_jwt_refresh_token.cache_pool', $mergedConfig['cache_pool']);
-
             $loader->load('cache_services.php');
         } elseif (null !== $mergedConfig['dbal_connection']) {
             $this->configureDBALManager($container, $mergedConfig);

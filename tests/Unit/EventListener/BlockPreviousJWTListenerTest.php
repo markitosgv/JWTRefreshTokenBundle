@@ -75,13 +75,13 @@ final class BlockPreviousJWTListenerTest extends TestCase
 
     public function test_survives_a_payload_the_blocklist_cannot_key_on(): void
     {
+        $this->expectNotToPerformAssertions();
+
         $this->extractor->method('extract')->willReturn('the.previous.jwt');
         $this->jwtManager->method('parse')->willReturn(['nothing' => 'useful']);
         $this->blockedTokens->method('add')->willThrowException(new MissingClaimException('jti'));
 
         ($this->listener())($this->event());
-
-        $this->addToAssertionCount(1);
     }
 
     private function listener(): BlockPreviousJWTListener

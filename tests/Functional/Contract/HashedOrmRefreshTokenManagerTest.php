@@ -81,7 +81,7 @@ final class HashedOrmRefreshTokenManagerTest extends ORMTestCase
 
         $manager->save(RefreshToken::createForUserWithTtl('a-token-of-my-own', UserCreator::create('someone'), 600));
 
-        $this->assertNotNull($manager->get('a-token-of-my-own'));
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $manager->get('a-token-of-my-own'));
         $this->assertNull($manager->get('a-token-nobody-was-given'));
     }
 
@@ -93,11 +93,11 @@ final class HashedOrmRefreshTokenManagerTest extends ORMTestCase
 
         $read = $manager->get('a-token-of-my-own');
 
-        $this->assertNotNull($read);
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $read);
 
         $manager->save($read);
 
-        $this->assertNotNull($manager->get('a-token-of-my-own'), 'Saving it again should not hash the hash');
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $manager->get('a-token-of-my-own'), 'Saving it again should not hash the hash');
     }
 
     /**
@@ -110,7 +110,7 @@ final class HashedOrmRefreshTokenManagerTest extends ORMTestCase
 
         $manager = $this->manager();
 
-        $this->assertNotNull($manager->get('a-token-from-before'));
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $manager->get('a-token-from-before'));
 
         $this->assertSame(
             'sha256$'.hash('sha256', 'a-token-from-before'),
@@ -135,8 +135,8 @@ final class HashedOrmRefreshTokenManagerTest extends ORMTestCase
     {
         $manager = $this->manager();
 
-        \assert($manager instanceof RevokeRefreshTokenManagerInterface);
-        \assert($manager instanceof ListRefreshTokenManagerInterface);
+        $this->assertInstanceOf(RevokeRefreshTokenManagerInterface::class, $manager);
+        $this->assertInstanceOf(ListRefreshTokenManagerInterface::class, $manager);
 
         $manager->save(RefreshToken::createForUserWithTtl('one', UserCreator::create('someone'), 600));
         $manager->save(RefreshToken::createForUserWithTtl('two', UserCreator::create('someone'), 300));
@@ -161,7 +161,7 @@ final class HashedOrmRefreshTokenManagerTest extends ORMTestCase
     {
         $manager = $this->manager();
 
-        \assert($manager instanceof FamilyRefreshTokenManagerInterface);
+        $this->assertInstanceOf(FamilyRefreshTokenManagerInterface::class, $manager);
 
         foreach (['one', 'two'] as $value) {
             $token = RefreshToken::createForUserWithTtl($value, UserCreator::create('someone'), 600);
@@ -181,13 +181,13 @@ final class HashedOrmRefreshTokenManagerTest extends ORMTestCase
     {
         $manager = $this->manager();
 
-        \assert($manager instanceof ExpiredRefreshTokenManagerInterface);
+        $this->assertInstanceOf(ExpiredRefreshTokenManagerInterface::class, $manager);
 
         $manager->save(RefreshToken::createForUserWithTtl('long-gone', UserCreator::create('someone'), -600));
         $manager->save(RefreshToken::createForUserWithTtl('still-valid', UserCreator::create('someone'), 600));
 
         $this->assertSame(1, $manager->revokeAllExpired());
-        $this->assertNotNull($manager->get('still-valid'));
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $manager->get('still-valid'));
     }
 
     public function test_says_so_when_the_manager_underneath_cannot_clear_expired_tokens(): void
@@ -218,7 +218,7 @@ final class HashedOrmRefreshTokenManagerTest extends ORMTestCase
 
         $stored = $manager->get('a-token-of-my-own');
 
-        $this->assertNotNull($stored);
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $stored);
         $this->assertSame(1, $manager->delete($stored));
         $this->assertNull($manager->get('a-token-of-my-own'));
     }
@@ -268,7 +268,7 @@ final class HashedOrmRefreshTokenManagerTest extends ORMTestCase
 
         $this->assertIsString($stored);
         $this->assertNull($manager->get($stored), 'A row read out of the table is not a token');
-        $this->assertNotNull($manager->get('a-token-of-my-own'), 'The token the client holds still works');
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $manager->get('a-token-of-my-own'), 'The token the client holds still works');
     }
 
     /**

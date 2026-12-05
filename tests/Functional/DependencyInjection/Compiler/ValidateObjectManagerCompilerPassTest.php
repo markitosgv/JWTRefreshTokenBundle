@@ -22,9 +22,9 @@ final class ValidateObjectManagerCompilerPassTest extends AbstractCompilerPassTe
         $this->registerService('doctrine.orm.default_entity_manager', \stdClass::class);
         $this->container->setAlias('gesdinet_jwt_refresh_token.object_manager', 'doctrine.orm.default_entity_manager');
 
-        $this->compile();
+        $this->expectNotToPerformAssertions();
 
-        $this->addToAssertionCount(1);
+        $this->compile();
     }
 
     /**
@@ -58,8 +58,8 @@ final class ValidateObjectManagerCompilerPassTest extends AbstractCompilerPassTe
 
     public function test_says_nothing_when_no_object_manager_is_configured(): void
     {
-        $this->compile();
+        $this->expectNotToPerformAssertions();
 
-        $this->addToAssertionCount(1);
+        $this->compile();
     }
 }

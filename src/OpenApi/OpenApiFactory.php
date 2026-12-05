@@ -94,36 +94,41 @@ final readonly class OpenApiFactory implements OpenApiFactoryInterface
             }
             // @codeCoverageIgnoreEnd
 
-            $operation = $pathItem->getPost();
-            if (null === $operation || self::LOGIN_OPERATION_ID !== $operation->getOperationId()) {
-                continue;
-            }
-
-            $responses = $operation->getResponses() ?? [];
-            $ok = $responses[Response::HTTP_OK] ?? null;
-
-            if (!is_array($ok)) {
-                continue;
-            }
-
-            $content = self::arrayAt($ok, 'content');
-            $json = self::arrayAt($content, 'application/json');
-            $schema = self::arrayAt($json, 'schema');
-            $properties = self::arrayAt($schema, 'properties');
-
-            // Whatever Lexik documented is left as it is if it is not the shape being completed
-            if ([] === $properties) {
-                continue;
-            }
-
-            $schema['properties'] = array_merge($properties, $this->responseProperties());
-            $json['schema'] = $schema;
-            $content['application/json'] = $json;
-            $ok['content'] = $content;
-            $responses[Response::HTTP_OK] = $ok;
-
-            $openApi->getPaths()->addPath($path, $pathItem->withPost($operation->withResponses($responses)));
+            $this->completePathItem($openApi, $path, $pathItem);
         }
+    }
+
+    private function completePathItem(OpenApi $openApi, string $path, PathItem $pathItem): void
+    {
+        $operation = $pathItem->getPost();
+        if (null === $operation || self::LOGIN_OPERATION_ID !== $operation->getOperationId()) {
+            return;
+        }
+
+        $responses = $operation->getResponses() ?? [];
+        $ok = $responses[Response::HTTP_OK] ?? null;
+
+        if (!is_array($ok)) {
+            return;
+        }
+
+        $content = self::arrayAt($ok, 'content');
+        $json = self::arrayAt($content, 'application/json');
+        $schema = self::arrayAt($json, 'schema');
+        $properties = self::arrayAt($schema, 'properties');
+
+        // Whatever Lexik documented is left as it is if it is not the shape being completed
+        if ([] === $properties) {
+            return;
+        }
+
+        $schema['properties'] = array_merge($properties, $this->responseProperties());
+        $json['schema'] = $schema;
+        $content['application/json'] = $json;
+        $ok['content'] = $content;
+        $responses[Response::HTTP_OK] = $ok;
+
+        $openApi->getPaths()->addPath($path, $pathItem->withPost($operation->withResponses($responses)));
     }
 
     /**

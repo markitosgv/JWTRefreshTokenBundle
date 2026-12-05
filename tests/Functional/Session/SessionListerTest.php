@@ -6,6 +6,8 @@ namespace Gesdinet\JWTRefreshTokenBundle\Tests\Functional\Session;
 
 use Doctrine\ORM\Tools\SchemaTool;
 use Gesdinet\JWTRefreshTokenBundle\Doctrine\RefreshTokenManager;
+use Gesdinet\JWTRefreshTokenBundle\Model\FamilyRefreshTokenManagerInterface;
+use Gesdinet\JWTRefreshTokenBundle\Model\ListRefreshTokenManagerInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenManagerInterface;
 use Gesdinet\JWTRefreshTokenBundle\Session\SessionLister;
 use Gesdinet\JWTRefreshTokenBundle\Tests\Functional\Fixtures\Entity\RefreshToken;
@@ -13,6 +15,7 @@ use Gesdinet\JWTRefreshTokenBundle\Tests\Functional\Fixtures\Entity\User;
 use Gesdinet\JWTRefreshTokenBundle\Tests\Functional\ORMTestCase;
 use Gesdinet\JWTRefreshTokenBundle\Tests\Services\UserCreator;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
+use PHPUnit\Framework\MockObject\Stub;
 
 #[RequiresPhpExtension('pdo_sqlite')]
 final class SessionListerTest extends ORMTestCase
@@ -165,7 +168,7 @@ final class SessionListerTest extends ORMTestCase
         $this->entityManager->clear();
 
         $this->assertNull($this->manager()->get('first'));
-        $this->assertNotNull($this->manager()->get('elsewhere'), 'Their other session is untouched');
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $this->manager()->get('elsewhere'), 'Their other session is untouched');
     }
 
     /**
@@ -180,7 +183,7 @@ final class SessionListerTest extends ORMTestCase
 
         $this->entityManager->clear();
 
-        $this->assertNotNull($this->manager()->get('theirs'), 'Their session must survive');
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $this->manager()->get('theirs'), 'Their session must survive');
     }
 
     /**
@@ -192,6 +195,26 @@ final class SessionListerTest extends ORMTestCase
         $this->store('mine', 'someone', 600, 'my-chain');
 
         $this->assertSame(0, $this->lister()->end(UserCreator::create('someone'), 'a-chain-nobody-has'));
+    }
+
+    public function test_treats_a_token_without_an_expiry_as_already_expired(): void
+    {
+        $token = new RefreshToken();
+        $token->setRefreshToken('no-expiry');
+        $token->setUsername('someone');
+        $token->setFamily('my-chain');
+
+        /** @var FamilyRefreshTokenManagerInterface&ListRefreshTokenManagerInterface&Stub $manager */
+        $manager = $this->createStubForIntersectionOfInterfaces([
+            FamilyRefreshTokenManagerInterface::class,
+            ListRefreshTokenManagerInterface::class,
+        ]);
+        $manager->method('findAllForUser')->willReturn([$token]);
+
+        $sessions = new SessionLister($manager)->forUser(UserCreator::create('someone'));
+
+        $this->assertCount(1, $sessions);
+        $this->assertSame(0, $sessions[0]->expiresAt->getTimestamp());
     }
 
     private function store(string $token, string $username, int $ttl, string $family): void

@@ -69,6 +69,9 @@ final class InMemoryRefreshTokenManager implements RefreshTokenManagerInterface
         return 1;
     }
 
+    /**
+     * @return \Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface[]
+     */
     #[\Override]
     public function revokeAllInvalid(?DateTimeInterface $datetime = null, bool $andFlush = true): array
     {
@@ -87,6 +90,9 @@ final class InMemoryRefreshTokenManager implements RefreshTokenManagerInterface
         return $revoked;
     }
 
+    /**
+     * @return \Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface[]
+     */
     #[\Override]
     public function revokeAllInvalidBatch(?DateTimeInterface $datetime = null, ?int $batchSize = null, int $offset = 0, bool $andFlush = true): array
     {
@@ -97,20 +103,7 @@ final class InMemoryRefreshTokenManager implements RefreshTokenManagerInterface
         // Each batch is removed before the next is read, so the offset stays where it is, which is
         // why it goes unused here
         do {
-            $batch = [];
-
-            foreach ($this->tokens as $key => $token) {
-                if (count($batch) >= $batchSize) {
-                    break;
-                }
-
-                if ($this->expiry($token) >= $datetime->getTimestamp()) {
-                    continue;
-                }
-
-                $batch[] = $token;
-                unset($this->tokens[$key]);
-            }
+            $batch = $this->takeExpiredBatch($datetime, $batchSize);
 
             foreach ($batch as $token) {
                 $revoked[] = $token;
@@ -118,6 +111,29 @@ final class InMemoryRefreshTokenManager implements RefreshTokenManagerInterface
         } while ([] !== $batch);
 
         return $revoked;
+    }
+
+    /**
+     * @return list<RefreshTokenInterface>
+     */
+    private function takeExpiredBatch(DateTimeInterface $datetime, int $batchSize): array
+    {
+        $batch = [];
+
+        foreach ($this->tokens as $key => $token) {
+            if (count($batch) >= $batchSize) {
+                break;
+            }
+
+            if ($this->expiry($token) >= $datetime->getTimestamp()) {
+                continue;
+            }
+
+            $batch[] = $token;
+            unset($this->tokens[$key]);
+        }
+
+        return $batch;
     }
 
     #[\Override]

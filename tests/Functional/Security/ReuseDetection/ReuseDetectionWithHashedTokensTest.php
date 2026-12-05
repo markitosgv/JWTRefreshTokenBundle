@@ -66,7 +66,7 @@ final class ReuseDetectionWithHashedTokensTest extends ORMTestCase
         // The spend, as the success listener does it: loaded by what the client sent, recorded with
         // that same value, then deleted
         $spent = $manager->get('RT1');
-        $this->assertNotNull($spent);
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $spent);
         $this->assertSame('sha256$'.hash('sha256', 'RT1'), $spent->getRefreshToken(), 'The model carries the stored hash, which is the whole difficulty');
 
         $registry->remember('RT1', $spent);
@@ -92,7 +92,7 @@ final class ReuseDetectionWithHashedTokensTest extends ORMTestCase
         $this->entityManager->clear();
 
         $this->assertNull($manager->get('RT2'), 'The chain the replayed token belonged to has to be revoked');
-        $this->assertNotNull($manager->get('RT-elsewhere'), 'Another session must be untouched');
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $manager->get('RT-elsewhere'), 'Another session must be untouched');
 
         $this->assertInstanceOf(RefreshTokenReuseDetectedEvent::class, $dispatched);
         $this->assertSame('the-chain', $dispatched->getSpentToken()->family);
@@ -114,7 +114,7 @@ final class ReuseDetectionWithHashedTokensTest extends ORMTestCase
 
         $this->entityManager->clear();
 
-        $this->assertNotNull($manager->get('RT1'));
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $manager->get('RT1'));
     }
 
     /**
@@ -130,7 +130,7 @@ final class ReuseDetectionWithHashedTokensTest extends ORMTestCase
         $this->store($manager, 'RT2', 'the-chain');
 
         $spent = $manager->get('RT1');
-        $this->assertNotNull($spent);
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $spent);
         $this->assertSame('RT1', $spent->getRefreshToken(), 'Without hashing the model carries the token itself');
 
         $registry->remember('RT1', $spent);

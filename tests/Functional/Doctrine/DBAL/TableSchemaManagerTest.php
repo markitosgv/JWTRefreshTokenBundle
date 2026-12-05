@@ -11,7 +11,7 @@ use Doctrine\DBAL\Types\Types;
 use Gesdinet\JWTRefreshTokenBundle\Doctrine\DBAL\TableSchemaManager;
 use PHPUnit\Framework\TestCase;
 
-class TableSchemaManagerTest extends TestCase
+final class TableSchemaManagerTest extends TestCase
 {
     private Connection $connection;
 

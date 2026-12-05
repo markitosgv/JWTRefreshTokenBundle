@@ -40,7 +40,7 @@ final class AuthenticationFailureHandlerTest extends TestCase
         $response = $this->authenticationFailureHandler->onAuthenticationFailure(new Request(), $exception);
 
         $this->assertInstanceOf(RefreshAuthenticationFailureResponse::class, $response);
-        $this->assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode(), (string) $response->getContent());
         $this->assertStringContainsString($exception->getMessageKey(), (string) $response->getContent());
     }
 
@@ -58,7 +58,7 @@ final class AuthenticationFailureHandlerTest extends TestCase
             new TooManyRefreshRequestsException()->setRetryAfter(new \DateTimeImmutable('@'.(time() + 42)))
         );
 
-        $this->assertSame(Response::HTTP_TOO_MANY_REQUESTS, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_TOO_MANY_REQUESTS, $response->getStatusCode(), (string) $response->getContent());
         $this->assertEqualsWithDelta(42, (int) $response->headers->get('Retry-After'), 2);
     }
 
@@ -74,7 +74,7 @@ final class AuthenticationFailureHandlerTest extends TestCase
             new TooManyRefreshRequestsException()
         );
 
-        $this->assertSame(Response::HTTP_TOO_MANY_REQUESTS, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_TOO_MANY_REQUESTS, $response->getStatusCode(), (string) $response->getContent());
         $this->assertFalse($response->headers->has('Retry-After'));
     }
 

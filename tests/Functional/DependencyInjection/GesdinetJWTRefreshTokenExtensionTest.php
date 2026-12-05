@@ -24,6 +24,9 @@ use Symfony\Component\DependencyInjection\Reference;
 
 final class GesdinetJWTRefreshTokenExtensionTest extends AbstractExtensionTestCase
 {
+    /**
+     * @return \Gesdinet\JWTRefreshTokenBundle\DependencyInjection\GesdinetJWTRefreshTokenExtension[]
+     */
     protected function getContainerExtensions(): array
     {
         return [

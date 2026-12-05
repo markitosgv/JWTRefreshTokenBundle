@@ -16,6 +16,7 @@ namespace Gesdinet\JWTRefreshTokenBundle\DependencyInjection;
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenManagerInterface;
 use Gesdinet\JWTRefreshTokenBundle\Security\RateLimiting\RefreshRateLimiter;
+use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
 
@@ -94,17 +95,7 @@ final class Configuration implements ConfigurationInterface
                     ->cannotBeEmpty()
                     ->info('Set the refresh token class to use')
                     ->validate()
-                        ->ifTrue(static function (mixed $v): bool {
-                            // Checked before class_implements(), which raises a warning of its own
-                            // when the class cannot be loaded
-                            if (!\is_string($v) || !class_exists($v)) {
-                                return true;
-                            }
-
-                            $interfaces = class_implements($v);
-
-                            return false === $interfaces || !\in_array(RefreshTokenInterface::class, $interfaces, true);
-                        })
+                        ->ifTrue(self::isInvalidRefreshTokenClass(...))
                         ->thenInvalid(sprintf('The "refresh_token_class" class must implement "%s".', RefreshTokenInterface::class))
                     ->end()
                 ->end()
@@ -212,6 +203,53 @@ final class Configuration implements ConfigurationInterface
                     ->defaultFalse()
                     ->info('Create the refresh tokens table on the first request when it does not exist. Off by default: it runs DDL while serving traffic, so the connection needs rights to alter the schema. Prefer a migration.')
                 ->end()
+                ->scalarNode('single_use')
+                    ->defaultFalse()
+                    ->info('When true, generate a new refresh token on consumption (deleting the old one)')
+                ->end()
+                ->scalarNode('token_parameter_name')
+                    ->defaultValue('refresh_token')
+                    ->info('The default request parameter name containing the refresh token for all authenticators.')
+                ->end()
+                ->scalarNode('return_expiration')
+                    ->defaultFalse()
+                    ->info('When true, the response will include the token expiration timestamp')
+                ->end()
+                ->scalarNode('return_expiration_parameter_name')
+                    ->defaultValue('refresh_token_expiration')
+                    ->info('The default response parameter name containing the refresh token expiration timestamp')
+                ->end()
+                ->integerNode('default_invalid_batch_size')
+                    ->defaultValue(RefreshTokenManagerInterface::DEFAULT_BATCH_SIZE)
+                    ->info('The default batch size when clearing invalid tokens')
+                    ->min(1)
+                ->end()
+            ->end();
+
+        $this->addDbalColumnsNode($rootNode);
+        $this->addCookieNode($rootNode);
+        $this->addValidationRules($rootNode);
+
+        return $treeBuilder;
+    }
+
+    private static function isInvalidRefreshTokenClass(mixed $value): bool
+    {
+        // Checked before class_implements(), which raises a warning of its own
+        // when the class cannot be loaded
+        if (!\is_string($value) || !class_exists($value)) {
+            return true;
+        }
+
+        $interfaces = class_implements($value);
+
+        return false === $interfaces || !\in_array(RefreshTokenInterface::class, $interfaces, true);
+    }
+
+    private function addDbalColumnsNode(ArrayNodeDefinition $rootNode): void
+    {
+        $rootNode
+            ->children()
                 ->arrayNode('dbal_columns')
                     ->defaultValue([])
                     ->useAttributeAsKey('alias')
@@ -241,14 +279,13 @@ final class Configuration implements ConfigurationInterface
                         ->thenInvalid('The "dbal_columns" map has to name the "id" column. Expired tokens are revoked in batches by identifier, and a table without one cannot be cleared.')
                     ->end()
                 ->end()
-                ->scalarNode('single_use')
-                    ->defaultFalse()
-                    ->info('When true, generate a new refresh token on consumption (deleting the old one)')
-                ->end()
-                ->scalarNode('token_parameter_name')
-                    ->defaultValue('refresh_token')
-                    ->info('The default request parameter name containing the refresh token for all authenticators.')
-                ->end()
+            ->end();
+    }
+
+    private function addCookieNode(ArrayNodeDefinition $rootNode): void
+    {
+        $rootNode
+            ->children()
                 ->arrayNode('cookie')
                     ->canBeEnabled()
                     ->children()
@@ -269,20 +306,12 @@ final class Configuration implements ConfigurationInterface
                         ->scalarNode('remove_token_from_body')->defaultTrue()->end()
                     ->end()
                 ->end()
-                ->scalarNode('return_expiration')
-                    ->defaultFalse()
-                    ->info('When true, the response will include the token expiration timestamp')
-                ->end()
-                ->scalarNode('return_expiration_parameter_name')
-                    ->defaultValue('refresh_token_expiration')
-                    ->info('The default response parameter name containing the refresh token expiration timestamp')
-                ->end()
-                ->integerNode('default_invalid_batch_size')
-                    ->defaultValue(RefreshTokenManagerInterface::DEFAULT_BATCH_SIZE)
-                    ->info('The default batch size when clearing invalid tokens')
-                    ->min(1)
-                ->end()
-            ->end()
+            ->end();
+    }
+
+    private function addValidationRules(ArrayNodeDefinition $rootNode): void
+    {
+        $rootNode
             ->validate()
                 ->ifTrue(static fn (array $v): bool => null !== ($v['object_manager'] ?? null) && null !== ($v['dbal_connection'] ?? null))
                 ->thenInvalid('The "object_manager" and "dbal_connection" options are mutually exclusive. Use one or the other.')
@@ -305,7 +334,5 @@ final class Configuration implements ConfigurationInterface
                         || (is_array($v['reuse_detection'] ?? null) && true === ($v['reuse_detection']['enabled'] ?? false))))
                 ->thenInvalid('"max_tokens_per_user" and "reuse_detection" both need to find a user\'s other tokens, and a PSR-6 pool cannot be enumerated. Store the tokens in a database, or drop those options.')
             ->end();
-
-        return $treeBuilder;
     }
 }

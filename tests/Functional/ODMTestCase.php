@@ -44,8 +44,9 @@ abstract class ODMTestCase extends TestCase
 
         $config->setMetadataDriverImpl($driverChain);
 
+        $server = getenv('JWTREFRESHTOKENBUNDLE_MONGODB_SERVER');
         $client = new Client(
-            getenv('JWTREFRESHTOKENBUNDLE_MONGODB_SERVER') ?: JWTREFRESHTOKENBUNDLE_MONGODB_SERVER,
+            false !== $server && '' !== $server ? $server : JWTREFRESHTOKENBUNDLE_MONGODB_SERVER,
             [],
             ['typeMap' => ['root' => 'array', 'document' => 'array']]
         );
@@ -69,14 +70,14 @@ abstract class ODMTestCase extends TestCase
             iterator_to_array($client->listDatabases())
         );
 
-        if (!in_array(JWTREFRESHTOKENBUNDLE_MONGODB_DATABASE, $databaseNames)) {
+        if (!in_array(JWTREFRESHTOKENBUNDLE_MONGODB_DATABASE, $databaseNames, true)) {
             return;
         }
 
         $collections = $client->selectDatabase(JWTREFRESHTOKENBUNDLE_MONGODB_DATABASE)->listCollections();
 
         foreach ($collections as $collection) {
-            if (preg_match('#^system\.#', $collection->getName())) {
+            if (1 === preg_match('#^system\.#', $collection->getName())) {
                 continue;
             }
 

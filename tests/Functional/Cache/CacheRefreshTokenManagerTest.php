@@ -35,7 +35,7 @@ final class CacheRefreshTokenManagerTest extends TestCase
 
         $stored = $manager->get('a-stored-token');
 
-        $this->assertNotNull($stored);
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $stored);
         $this->assertSame('a-stored-token', $stored->getRefreshToken());
         $this->assertSame('someone', $stored->getUsername());
         $this->assertTrue($stored->isValid());
@@ -134,7 +134,7 @@ final class CacheRefreshTokenManagerTest extends TestCase
 
         $this->assertSame([], $manager->revokeAllInvalid());
         $this->assertSame([], $manager->revokeAllInvalidBatch());
-        $this->assertNotNull($manager->get('a-live-token'), 'And the live one is untouched');
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $manager->get('a-live-token'), 'And the live one is untouched');
     }
 
     /**
@@ -194,7 +194,7 @@ final class CacheRefreshTokenManagerTest extends TestCase
         $this->manager()->save(RefreshToken::createForUserWithTtl('a-token-worth-stealing', UserCreator::create('someone'), 600));
 
         foreach (array_keys($this->pool->getValues()) as $key) {
-            $this->assertStringNotContainsString('a-token-worth-stealing', $key);
+            $this->assertStringNotContainsString('a-token-worth-stealing', (string) $key);
         }
     }
 

@@ -14,7 +14,7 @@ final class RefreshAuthenticationFailureResponseTest extends TestCase
     {
         $response = new RefreshAuthenticationFailureResponse('Bad credentials');
 
-        $this->assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode(), (string) $response->getContent());
         $this->assertSame('Bad credentials', $response->getMessage());
         $this->assertSame(
             ['code' => Response::HTTP_UNAUTHORIZED, 'message' => 'Bad credentials'],

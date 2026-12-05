@@ -27,9 +27,9 @@ use PHPUnit\Framework\TestCase;
  * is about. The others stay mock objects without any.
  */
 #[AllowMockObjectsWithoutExpectations]
-class RefreshTokenManagerTest extends TestCase
+final class RefreshTokenManagerTest extends TestCase
 {
-    public const REFRESH_TOKEN_ENTITY_CLASS = RefreshToken::class;
+    public const string REFRESH_TOKEN_ENTITY_CLASS = RefreshToken::class;
 
     private MockObject&RefreshTokenRepository $repository;
 
@@ -127,9 +127,7 @@ class RefreshTokenManagerTest extends TestCase
     public function testSavesTheRefreshTokenAndFlushesTheObjectManager(): void
     {
         /** @var RefreshTokenInterface&\PHPUnit\Framework\MockObject\MockObject $refreshToken */
-        $refreshToken = $this->getMockBuilder(RefreshTokenInterface::class)
-            ->disableOriginalConstructor()
-            ->getMock();
+        $refreshToken = $this->createMock(RefreshTokenInterface::class);
 
         $this->objectManager
             ->expects($this->once())
@@ -206,7 +204,7 @@ class RefreshTokenManagerTest extends TestCase
         $this->repository
             ->expects($this->exactly(2))
             ->method('findInvalidBatch')
-            ->willReturnCallback(function ($arg1, $arg2, $arg3) use (&$remainingTokens): array {
+            ->willReturnCallback(function (?\DateTimeInterface $arg1, ?int $arg2, int $arg3) use (&$remainingTokens): array {
                 $this->assertNull($arg1);
                 $this->assertSame(1000, $arg2);
                 $this->assertSame(0, $arg3);

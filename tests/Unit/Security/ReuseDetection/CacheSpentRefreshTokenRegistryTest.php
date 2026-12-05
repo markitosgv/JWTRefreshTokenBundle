@@ -111,7 +111,7 @@ final class CacheSpentRefreshTokenRegistryTest extends TestCase
         $this->assertNotSame([], $stored, 'Something should have been written');
 
         foreach (array_keys($stored) as $key) {
-            $this->assertStringNotContainsString('a-token-worth-stealing', $key);
+            $this->assertStringNotContainsString('a-token-worth-stealing', (string) $key);
         }
 
         foreach ($stored as $value) {

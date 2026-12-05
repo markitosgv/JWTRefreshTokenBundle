@@ -158,7 +158,7 @@ final class SingleUseRotationRaceTest extends ORMTestCase
         );
 
         $user = $tokenStorage->getToken()?->getUser();
-        \assert($user instanceof UserInterface);
+        $this->assertInstanceOf(UserInterface::class, $user);
 
         $listener->attachRefreshToken(new AuthenticationSuccessEvent([], $user, new Response()));
     }

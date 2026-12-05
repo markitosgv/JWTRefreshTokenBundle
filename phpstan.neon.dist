@@ -1,5 +1,9 @@
 includes:
+    - vendor/phpstan/phpstan/conf/bleedingEdge.neon
     - vendor/phpstan/phpstan-doctrine/extension.neon
+    - vendor/phpstan/phpstan-strict-rules/rules.neon
+    - vendor/tomasvotruba/cognitive-complexity/config/extension.neon
+    - vendor/tomasvotruba/type-coverage/config/extension.neon
 
 parameters:
     level: 10
@@ -8,7 +12,16 @@ parameters:
         - tests
     bootstrapFiles:
         - tests/bootstrap.php
+    type_coverage:
+        return_type: 100
+        param_type: 100
+        property_type: 100
+        constant_type: 100
     ignoreErrors:
+        # PHPUnit assertions are static methods on Assert, commonly called via $this->assert*().
+        -
+            identifier: staticMethod.dynamicCall
+            path: tests
         # phpstan-doctrine only models the ORM metadata, so it does not know that the ODM assigns
         # the identifier of a document. The ORM fixtures are handled by the extension itself.
         -

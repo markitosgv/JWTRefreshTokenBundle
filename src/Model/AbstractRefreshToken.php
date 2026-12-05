@@ -49,6 +49,7 @@ abstract class AbstractRefreshToken implements RefreshTokenInterface
             $valid = $valid->modify($ttl.' seconds');
         }
 
+        /** @phpstan-ignore new.staticInAbstractClassStaticMethod */
         $model = new static();
         $model->setRefreshToken($refreshToken);
         $model->setUsername($user->getUserIdentifier());

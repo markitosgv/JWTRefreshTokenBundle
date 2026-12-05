@@ -128,7 +128,7 @@ final class RefreshTokenManagerWithABareRepositoryTest extends ORMTestCase
     {
         $repository = $this->entityManager->getRepository(RefreshToken::class);
 
-        \assert($repository instanceof BundleRefreshTokenRepository);
+        $this->assertInstanceOf(BundleRefreshTokenRepository::class, $repository);
 
         return new RefreshTokenManager(
             new ObjectManagerWithRepository($this->entityManager, new BareRefreshTokenRepository($repository)),

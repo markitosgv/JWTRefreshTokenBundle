@@ -78,6 +78,7 @@ final readonly class TableSchemaManager
     public function createTable(bool $dropIfExists = false): void
     {
         $schemaManager = $this->connection->createSchemaManager();
+        /** @phpstan-ignore method.internal */
         $schema = new Schema();
 
         if ($dropIfExists && $schemaManager->tablesExist([$this->tableName])) {
@@ -85,32 +86,46 @@ final readonly class TableSchemaManager
         }
 
         $table = $schema->createTable($this->tableName);
+        $this->configureColumns($table);
+        $this->configureIndexes($table);
 
+        foreach ($schema->toSql($this->connection->getDatabasePlatform()) as $query) {
+            $this->connection->executeStatement($query);
+        }
+    }
+
+    private function configureColumns(Table $table): void
+    {
         foreach ($this->columnConfig as $alias => $config) {
-            $columnName = $config['name'];
-            $columnType = $config['type'];
+            $column = $table->addColumn($config['name'], $config['type']);
 
-            $column = $table->addColumn($columnName, $columnType);
-
-            if ('id' === $alias) {
-                $column->setAutoincrement(true)->setNotnull(true);
-            } elseif ('refreshToken' === $alias) {
-                $column->setLength(255)->setNotnull(true);
-            } elseif ('username' === $alias) {
-                $column->setLength(255)->setNotnull(true);
-            } elseif ('valid' === $alias) {
-                $column->setNotnull(true);
-            } elseif ('family' === $alias) {
-                // Nullable because a token stored before the column existed has no chain to name,
-                // and because a token class of your own need not have families at all
-                $column->setLength(32)->setNotnull(false);
-            } elseif ('familyValid' === $alias) {
-                // Nullable for the same reasons, and because a chain has no ceiling unless
-                // max_session_lifetime puts one on it
-                $column->setNotnull(false);
+            switch ($alias) {
+                case 'id':
+                    $column->setAutoincrement(true)->setNotnull(true);
+                    break;
+                case 'refreshToken':
+                case 'username':
+                    $column->setLength(255)->setNotnull(true);
+                    break;
+                case 'valid':
+                    $column->setNotnull(true);
+                    break;
+                case 'family':
+                    // Nullable because a token stored before the column existed has no chain to name,
+                    // and because a token class of your own need not have families at all
+                    $column->setLength(32)->setNotnull(false);
+                    break;
+                case 'familyValid':
+                    // Nullable for the same reasons, and because a chain has no ceiling unless
+                    // max_session_lifetime puts one on it
+                    $column->setNotnull(false);
+                    break;
             }
         }
+    }
 
+    private function configureIndexes(Table $table): void
+    {
         // Read into a variable first: the emptiness check narrows a variable, where re-reading the
         // array offset hands the analysers a plain string again and the non-empty-string the
         // primary key needs has to be taken on trust
@@ -130,11 +145,6 @@ final readonly class TableSchemaManager
 
         if (isset($this->columnConfig['valid'])) {
             $table->addIndex([$this->columnConfig['valid']['name']], $this->indexName('IDX_VALID'));
-        }
-
-        $queries = $schema->toSql($this->connection->getDatabasePlatform());
-        foreach ($queries as $query) {
-            $this->connection->executeStatement($query);
         }
     }
 
@@ -237,6 +247,7 @@ final readonly class TableSchemaManager
      */
     private function addPrimaryKey(Table $table, string $columnName): void
     {
+        /** @phpstan-ignore method.internal */
         $table->addPrimaryKeyConstraint(new PrimaryKeyConstraint(null, [UnqualifiedName::unquoted($columnName)], false));
     }
 }

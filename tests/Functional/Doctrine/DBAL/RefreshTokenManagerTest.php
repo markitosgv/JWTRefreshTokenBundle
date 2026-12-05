@@ -15,16 +15,15 @@ use Gesdinet\JWTRefreshTokenBundle\Tests\Functional\Fixtures\TokenWithoutAnIdent
 use Gesdinet\JWTRefreshTokenBundle\Tests\Services\UserCreator;
 use PHPUnit\Framework\TestCase;
 
-class RefreshTokenManagerTest extends TestCase
+final class RefreshTokenManagerTest extends TestCase
 {
     private Connection $connection;
     private RefreshTokenManager $manager;
-    private TableSchemaManager $schemaManager;
 
     protected function setUp(): void
     {
         $this->connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
-        $this->schemaManager = new TableSchemaManager(
+        $schemaManager = new TableSchemaManager(
             $this->connection,
             'refresh_tokens',
             []
@@ -35,7 +34,7 @@ class RefreshTokenManagerTest extends TestCase
             'refresh_tokens',
             RefreshToken::class
         );
-        $this->schemaManager->createTable(true);
+        $schemaManager->createTable(true);
     }
 
     protected function tearDown(): void
@@ -62,7 +61,7 @@ class RefreshTokenManagerTest extends TestCase
 
         $last = $this->manager->getLastFromUsername('someone');
 
-        $this->assertNotNull($last);
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $last);
         $this->assertSame('token-valid-30-days', $last->getRefreshToken(), 'The one expiring last should win, whatever order they were stored in');
         $this->assertSame('someone', $last->getUsername());
     }
@@ -83,7 +82,7 @@ class RefreshTokenManagerTest extends TestCase
 
         $stored = $this->manager->get('token-with-an-id');
 
-        $this->assertNotNull($stored);
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $stored);
         $this->assertNotNull($stored->getId(), 'The row identifier should reach the model');
     }
 
@@ -119,7 +118,7 @@ class RefreshTokenManagerTest extends TestCase
         $this->manager->save($token);
         $retrieved = $this->manager->get('test-token-123');
 
-        $this->assertNotNull($retrieved);
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $retrieved);
         $this->assertSame('test-token-123', $retrieved->getRefreshToken());
         $this->assertSame('testuser', $retrieved->getUsername());
     }
@@ -150,9 +149,9 @@ class RefreshTokenManagerTest extends TestCase
 
         // Verify initial save
         $retrieved = $this->manager->get('update-token');
-        $this->assertNotNull($retrieved);
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $retrieved);
         $this->assertSame('original-user', $retrieved->getUsername());
-        $this->assertEquals($originalValid->getTimestamp(), $retrieved->getValid()?->getTimestamp());
+        $this->assertSame($originalValid->getTimestamp(), $retrieved->getValid()?->getTimestamp());
 
         // Modify the token
         $token->setUsername('updated-user');
@@ -164,9 +163,9 @@ class RefreshTokenManagerTest extends TestCase
 
         // Verify the update occurred
         $updated = $this->manager->get('update-token');
-        $this->assertNotNull($updated);
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $updated);
         $this->assertSame('updated-user', $updated->getUsername());
-        $this->assertEquals($newValid->getTimestamp(), $updated->getValid()?->getTimestamp());
+        $this->assertSame($newValid->getTimestamp(), $updated->getValid()?->getTimestamp());
 
         // Verify we still have only one row (UPDATE, not INSERT)
         $allTokens = $this->connection->createQueryBuilder()
@@ -197,7 +196,7 @@ class RefreshTokenManagerTest extends TestCase
 
         $this->assertCount(1, $revoked);
         $this->assertSame('expired-token', $revoked[0]->getRefreshToken());
-        $this->assertNotNull($this->manager->get('valid-token'));
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $this->manager->get('valid-token'));
         $this->assertNull($this->manager->get('expired-token'));
     }
 
@@ -226,8 +225,8 @@ class RefreshTokenManagerTest extends TestCase
         $this->assertCount(3, $revoked, 'Should revoke 3 expired tokens');
 
         // Verify valid tokens remain
-        $this->assertNotNull($this->manager->get('valid-1'));
-        $this->assertNotNull($this->manager->get('valid-2'));
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $this->manager->get('valid-1'));
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $this->manager->get('valid-2'));
 
         // Verify expired tokens are gone
         $this->assertNull($this->manager->get('expired-1'));
@@ -262,7 +261,7 @@ class RefreshTokenManagerTest extends TestCase
 
         // Verify all valid tokens remain
         for ($i = 1; $i <= 3; ++$i) {
-            $this->assertNotNull($this->manager->get("valid-{$i}"));
+            $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $this->manager->get("valid-{$i}"));
         }
 
         // Verify all expired tokens are gone
@@ -323,7 +322,7 @@ class RefreshTokenManagerTest extends TestCase
         $this->assertCount(2, $revoked, 'Should revoke tokens expiring within 90 minutes');
 
         // Verify only the 2-hour token remains
-        $this->assertNotNull($this->manager->get('expires-in-2-hours'));
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $this->manager->get('expires-in-2-hours'));
         $this->assertNull($this->manager->get('expires-in-1-hour'));
         $this->assertNull($this->manager->get('expired-1-hour-ago'));
     }
@@ -347,7 +346,7 @@ class RefreshTokenManagerTest extends TestCase
 
         // Verify first 5 tokens still exist
         for ($i = 1; $i <= 5; ++$i) {
-            $this->assertNotNull($this->manager->get("expired-{$i}"), "Token expired-{$i} should still exist");
+            $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $this->manager->get("expired-{$i}"), "Token expired-{$i} should still exist");
         }
 
         // Verify last 5 tokens are deleted
@@ -424,7 +423,7 @@ class RefreshTokenManagerTest extends TestCase
 
         $stored = $manager->get('a-token-without-an-id');
 
-        $this->assertNotNull($stored);
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $stored);
         $this->assertNull($stored->getId());
     }
 
@@ -456,7 +455,7 @@ class RefreshTokenManagerTest extends TestCase
 
         $stored = $manager->get('a-token-with-nowhere-to-put-a-family');
 
-        $this->assertNotNull($stored, 'The token stores and reads back as it always did');
+        $this->assertInstanceOf(\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface::class, $stored, 'The token stores and reads back as it always did');
         $this->assertInstanceOf(RefreshToken::class, $stored);
         $this->assertNull($stored->getFamily(), 'There was nowhere to keep the family, so none comes back');
     }

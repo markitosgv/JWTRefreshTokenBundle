@@ -100,7 +100,7 @@ final class CacheJWTRevocationRegistryTest extends TestCase
         $this->registry()->revokeIssuedBefore('someone@example.com', new \DateTimeImmutable());
 
         foreach (array_keys($this->pool->getValues()) as $key) {
-            $this->assertStringNotContainsString('someone@example.com', $key);
+            $this->assertStringNotContainsString('someone@example.com', (string) $key);
         }
     }
 

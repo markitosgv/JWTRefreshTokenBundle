@@ -13,13 +13,13 @@ use Psr\Log\LogLevel;
 final class TestLogger implements LoggerInterface
 {
     /**
-     * @var array<int, array{level: string, message: string, context: array<string, mixed>}>
+     * @var array<int, array{level: string, message: string, context: array<mixed>}>
      */
     public array $logs = [];
 
     /**
-     * @param string|\Stringable   $message
-     * @param array<string, mixed> $context
+     * @param string|\Stringable $message
+     * @param array<mixed>       $context
      */
     public function emergency($message, array $context = []): void
     {
@@ -27,8 +27,8 @@ final class TestLogger implements LoggerInterface
     }
 
     /**
-     * @param string|\Stringable   $message
-     * @param array<string, mixed> $context
+     * @param string|\Stringable $message
+     * @param array<mixed>       $context
      */
     public function alert($message, array $context = []): void
     {
@@ -36,8 +36,8 @@ final class TestLogger implements LoggerInterface
     }
 
     /**
-     * @param string|\Stringable   $message
-     * @param array<string, mixed> $context
+     * @param string|\Stringable $message
+     * @param array<mixed>       $context
      */
     public function critical($message, array $context = []): void
     {
@@ -45,8 +45,8 @@ final class TestLogger implements LoggerInterface
     }
 
     /**
-     * @param string|\Stringable   $message
-     * @param array<string, mixed> $context
+     * @param string|\Stringable $message
+     * @param array<mixed>       $context
      */
     public function error($message, array $context = []): void
     {
@@ -54,8 +54,8 @@ final class TestLogger implements LoggerInterface
     }
 
     /**
-     * @param string|\Stringable   $message
-     * @param array<string, mixed> $context
+     * @param string|\Stringable $message
+     * @param array<mixed>       $context
      */
     public function warning($message, array $context = []): void
     {
@@ -63,8 +63,8 @@ final class TestLogger implements LoggerInterface
     }
 
     /**
-     * @param string|\Stringable   $message
-     * @param array<string, mixed> $context
+     * @param string|\Stringable $message
+     * @param array<mixed>       $context
      */
     public function notice($message, array $context = []): void
     {
@@ -72,8 +72,8 @@ final class TestLogger implements LoggerInterface
     }
 
     /**
-     * @param string|\Stringable   $message
-     * @param array<string, mixed> $context
+     * @param string|\Stringable $message
+     * @param array<mixed>       $context
      */
     public function info($message, array $context = []): void
     {
@@ -81,8 +81,8 @@ final class TestLogger implements LoggerInterface
     }
 
     /**
-     * @param string|\Stringable   $message
-     * @param array<string, mixed> $context
+     * @param string|\Stringable $message
+     * @param array<mixed>       $context
      */
     public function debug($message, array $context = []): void
     {
@@ -90,14 +90,14 @@ final class TestLogger implements LoggerInterface
     }
 
     /**
-     * @param string|int           $level
-     * @param string|\Stringable   $message
-     * @param array<string, mixed> $context
+     * @param mixed              $level
+     * @param string|\Stringable $message
+     * @param array<mixed>       $context
      */
     public function log($level, $message, array $context = []): void
     {
         $this->logs[] = [
-            'level' => (string) $level,
+            'level' => is_scalar($level) ? (string) $level : '',
             'message' => (string) $message,
             'context' => $context,
         ];

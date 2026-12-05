@@ -648,7 +648,7 @@ final class AttachRefreshTokenOnSuccessListenerTest extends TestCase
         $event
             ->expects($this->once())
             ->method('setData')
-            ->with($this->equalTo($expectedData));
+            ->with($expectedData);
 
         return $event;
     }
@@ -705,7 +705,7 @@ final class AttachRefreshTokenOnSuccessListenerTest extends TestCase
         $event
             ->expects($this->atLeastOnce())
             ->method('setData')
-            ->with($this->equalTo($refreshTokenArray));
+            ->with($refreshTokenArray);
 
         $this->attachRefreshTokenOnSuccessListener->attachRefreshToken($event);
     }
@@ -751,7 +751,7 @@ final class AttachRefreshTokenOnSuccessListenerTest extends TestCase
         $event
             ->expects($this->atLeastOnce())
             ->method('setData')
-            ->with($this->equalTo([]));
+            ->with([]);
 
         new AttachRefreshTokenOnSuccessListener(
             $this->refreshTokenManager,
@@ -804,7 +804,7 @@ final class AttachRefreshTokenOnSuccessListenerTest extends TestCase
         $event
             ->expects($this->once())
             ->method('setData')
-            ->with($this->equalTo([self::RETURN_EXPIRATION_PARAMETER_NAME => $expiration->getTimestamp()]));
+            ->with([self::RETURN_EXPIRATION_PARAMETER_NAME => $expiration->getTimestamp()]);
 
         new AttachRefreshTokenOnSuccessListener(
             $this->refreshTokenManager,
@@ -874,7 +874,7 @@ final class AttachRefreshTokenOnSuccessListenerTest extends TestCase
         $this->refreshTokenManager
             ->expects($this->atLeastOnce())
             ->method('delete')
-            ->with($this->equalTo($oldRefreshToken));
+            ->with($oldRefreshToken);
 
         $newRefreshTokenString = 'thenewlyissuedrefreshtoken';
 
@@ -892,12 +892,12 @@ final class AttachRefreshTokenOnSuccessListenerTest extends TestCase
         $this->refreshTokenManager
             ->expects($this->atLeastOnce())
             ->method('save')
-            ->with($this->equalTo($newRefreshToken));
+            ->with($newRefreshToken);
 
         $event
             ->expects($this->atLeastOnce())
             ->method('setData')
-            ->with($this->equalTo([self::TOKEN_PARAMETER_NAME => $newRefreshTokenString]));
+            ->with([self::TOKEN_PARAMETER_NAME => $newRefreshTokenString]);
 
         $this->attachRefreshTokenOnSuccessListener->attachRefreshToken($event);
     }
@@ -944,7 +944,7 @@ final class AttachRefreshTokenOnSuccessListenerTest extends TestCase
         $this->refreshTokenManager
             ->expects($this->atLeastOnce())
             ->method('save')
-            ->with($this->equalTo($refreshToken));
+            ->with($refreshToken);
 
         $refreshToken
             ->expects($this->once())
@@ -1038,7 +1038,7 @@ final class AttachRefreshTokenOnSuccessListenerTest extends TestCase
 
         $deadline = $issued->getFamilyValid();
 
-        $this->assertNotNull($deadline);
+        $this->assertInstanceOf(\DateTimeInterface::class, $deadline);
         $this->assertEqualsWithDelta(time() + 86400, $deadline->getTimestamp(), 5);
     }
 

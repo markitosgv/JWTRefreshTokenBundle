@@ -46,8 +46,8 @@ final class RefreshTokenRepositoryTest extends ORMTestCase
 
         $this->entityManager->flush();
 
-        /** @var RefreshTokenRepository $repo */
         $repo = $this->entityManager->getRepository(RefreshToken::class);
+        $this->assertInstanceOf(RefreshTokenRepository::class, $repo);
 
         $this->assertCount(0, $repo->findInvalid());
     }
@@ -68,8 +68,8 @@ final class RefreshTokenRepositoryTest extends ORMTestCase
 
         $this->entityManager->flush();
 
-        /** @var RefreshTokenRepository $repo */
         $repo = $this->entityManager->getRepository(RefreshToken::class);
+        $this->assertInstanceOf(RefreshTokenRepository::class, $repo);
 
         $this->assertCount(3, $repo->findInvalid());
     }
@@ -78,8 +78,8 @@ final class RefreshTokenRepositoryTest extends ORMTestCase
     {
         $this->persistExpiredTokens(5);
 
-        /** @var RefreshTokenRepository $repo */
         $repo = $this->entityManager->getRepository(RefreshToken::class);
+        $this->assertInstanceOf(RefreshTokenRepository::class, $repo);
 
         $this->assertCount(2, $repo->findInvalidBatch(null, 2));
     }
@@ -88,8 +88,8 @@ final class RefreshTokenRepositoryTest extends ORMTestCase
     {
         $this->persistExpiredTokens(5);
 
-        /** @var RefreshTokenRepository $repo */
         $repo = $this->entityManager->getRepository(RefreshToken::class);
+        $this->assertInstanceOf(RefreshTokenRepository::class, $repo);
 
         $this->assertCount(1, $repo->findInvalidBatch(null, 2, 4));
     }
@@ -108,8 +108,8 @@ final class RefreshTokenRepositoryTest extends ORMTestCase
 
         $this->assertCount(5, $revokedTokens, 'Every expired token should be revoked and returned');
 
-        /** @var RefreshTokenRepository $repo */
         $repo = $this->entityManager->getRepository(RefreshToken::class);
+        $this->assertInstanceOf(RefreshTokenRepository::class, $repo);
 
         $this->assertCount(0, $repo->findInvalid(), 'No expired token should be left in storage');
     }
@@ -126,8 +126,8 @@ final class RefreshTokenRepositoryTest extends ORMTestCase
 
         $this->entityManager->flush();
 
-        /** @var RefreshTokenRepository $repo */
         $repo = $this->entityManager->getRepository(RefreshToken::class);
+        $this->assertInstanceOf(RefreshTokenRepository::class, $repo);
 
         $time = new DateTimeImmutable()->modify('+1200 seconds');
 
@@ -151,8 +151,8 @@ final class RefreshTokenRepositoryTest extends ORMTestCase
 
         $this->entityManager->flush();
 
-        /** @var RefreshTokenRepository $repo */
         $repo = $this->entityManager->getRepository(RefreshToken::class);
+        $this->assertInstanceOf(RefreshTokenRepository::class, $repo);
 
         $this->assertSame(2, $repo->deleteByUser($users[0]));
         $this->assertEmpty($repo->findBy(['username' => $users[0]->getUserIdentifier()]));

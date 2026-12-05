@@ -54,7 +54,7 @@ final class LogoutEventListenerTest extends TestCase
         $this->refreshTokenManager
             ->expects($this->once())
             ->method('delete')
-            ->with($this->equalTo($refreshToken));
+            ->with($refreshToken);
 
         new LogoutEventListener($this->refreshTokenManager, $this->extractor, self::TOKEN_PARAMETER_NAME, [])
             ->onLogout($event);
@@ -121,7 +121,7 @@ final class LogoutEventListenerTest extends TestCase
         $this->refreshTokenManager
             ->expects($this->once())
             ->method('delete')
-            ->with($this->equalTo($refreshToken));
+            ->with($refreshToken);
 
         $listener = new LogoutEventListener(
             $this->refreshTokenManager,
@@ -136,10 +136,10 @@ final class LogoutEventListenerTest extends TestCase
         /** @var JsonResponse|null $response */
         $response = $event->getResponse();
 
-        $this->assertNotNull($response);
+        $this->assertInstanceOf(\Symfony\Component\HttpFoundation\JsonResponse::class, $response);
 
         $this->assertSame('{"code":200,"message":"The supplied refresh_token has been invalidated."}', $response->getContent());
-        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode(), $response->getContent());
 
         $cookies = $response->headers->getCookies();
 
@@ -175,7 +175,7 @@ final class LogoutEventListenerTest extends TestCase
         $this->refreshTokenManager
             ->expects($this->once())
             ->method('delete')
-            ->with($this->equalTo($refreshToken));
+            ->with($refreshToken);
 
         $listener = new LogoutEventListener(
             $this->refreshTokenManager,
@@ -190,10 +190,10 @@ final class LogoutEventListenerTest extends TestCase
         /** @var JsonResponse|null $response */
         $response = $event->getResponse();
 
-        $this->assertNotNull($response);
+        $this->assertInstanceOf(\Symfony\Component\HttpFoundation\JsonResponse::class, $response);
 
         $this->assertSame('{"code":200,"message":"The supplied refresh_token has been invalidated."}', $response->getContent());
-        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode(), $response->getContent());
 
         $this->assertCount(0, $response->headers->getCookies(), 'Nothing set the cookie, so nothing should clear it');
     }
@@ -234,10 +234,10 @@ final class LogoutEventListenerTest extends TestCase
         /** @var JsonResponse|null $response */
         $response = $event->getResponse();
 
-        $this->assertNotNull($response);
+        $this->assertInstanceOf(\Symfony\Component\HttpFoundation\JsonResponse::class, $response);
 
         $this->assertSame('{"code":200,"message":"The supplied refresh_token is already invalid."}', $response->getContent());
-        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode(), $response->getContent());
     }
 
     public function testCreatesAnErrorResponseWhenTheRefreshTokenIsNotInTheRequest(): void
@@ -271,9 +271,9 @@ final class LogoutEventListenerTest extends TestCase
         /** @var JsonResponse|null $response */
         $response = $event->getResponse();
 
-        $this->assertNotNull($response);
+        $this->assertInstanceOf(\Symfony\Component\HttpFoundation\JsonResponse::class, $response);
 
         $this->assertSame('{"code":400,"message":"No refresh_token found."}', $response->getContent());
-        $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode(), $response->getContent());
     }
 }

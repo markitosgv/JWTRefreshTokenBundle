@@ -16,6 +16,7 @@ use Rector\CodeQuality\Rector\ClassMethod\LocallyCalledStaticMethodToNonStaticRe
 use Rector\CodeQuality\Rector\If_\ExplicitNullableObjectInstanceRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPromotedPropertyRector;
+use Rector\PHPUnit\CodeQuality\Rector\MethodCall\WithCallbackIdenticalToStandaloneAssertsRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector;
 use Rector\TypeDeclaration\Rector\StmtsAwareInterface\SafeDeclareStrictTypesRector;
 use Rector\ValueObject\PhpVersion;
@@ -56,7 +57,13 @@ return RectorConfig::configure()
         deadCode: true,
         codeQuality: true,
         typeDeclarations: true,
+        typeDeclarationDocblocks: true,
+        privatization: true,
+        instanceOf: true,
         earlyReturn: true,
+        phpunitCodeQuality: true,
+        doctrineCodeQuality: true,
+        symfonyCodeQuality: true,
     )
     ->withSkip([
         // Both analysers already run at their strictest here, so these sets are a second opinion
@@ -107,6 +114,9 @@ return RectorConfig::configure()
         InlineConstructorDefaultToPropertyRector::class => [
             __DIR__.'/src/EventListener/AttachRefreshTokenOnSuccessListener.php',
         ],
+
+        // PHPUnit 13 requires Callback::matches() to return bool, whereas this rule rewrites it to : void.
+        WithCallbackIdenticalToStandaloneAssertsRector::class,
 
         // Fixtures exist to be odd. A token class without an identifier, a repository implementing
         // only the base interface — each one is a shape the bundle has to cope with, and "tidying"

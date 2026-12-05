@@ -118,19 +118,9 @@ final readonly class SessionLister
         $current = false;
 
         foreach ($tokens as $token) {
-            $valid = $token->getValid();
-
-            if (null !== $valid && (null === $expiresAt || $valid > $expiresAt)) {
-                $expiresAt = $valid;
-            }
-
-            if ($token instanceof FamilyAwareRefreshTokenInterface && null === $endsAt) {
-                $endsAt = $token->getFamilyValid();
-            }
-
-            if (null !== $currentRefreshToken && $token->getRefreshToken() === $currentRefreshToken) {
-                $current = true;
-            }
+            $expiresAt = self::laterDate($expiresAt, $token->getValid());
+            $endsAt ??= $token instanceof FamilyAwareRefreshTokenInterface ? $token->getFamilyValid() : null;
+            $current = $current || (null !== $currentRefreshToken && $token->getRefreshToken() === $currentRefreshToken);
         }
 
         return new Session(
@@ -142,5 +132,18 @@ final readonly class SessionLister
             \count($tokens),
             $current,
         );
+    }
+
+    private static function laterDate(?\DateTimeInterface $current, ?\DateTimeInterface $candidate): ?\DateTimeInterface
+    {
+        if (null === $candidate) {
+            return $current;
+        }
+
+        if (null === $current || $candidate > $current) {
+            return $candidate;
+        }
+
+        return $current;
     }
 }

@@ -50,7 +50,7 @@ final readonly class RefreshTokenManager implements ExpiredRefreshTokenManagerIn
         private string $class,
         array $columnConfig = [],
     ) {
-        $this->columnConfig = $columnConfig ?: TableSchemaManager::getDefaultColumnConfig();
+        $this->columnConfig = [] === $columnConfig ? TableSchemaManager::getDefaultColumnConfig() : $columnConfig;
     }
 
     /**

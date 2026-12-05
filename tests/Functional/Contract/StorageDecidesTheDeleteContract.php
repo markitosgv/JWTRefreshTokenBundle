@@ -41,5 +41,8 @@ trait StorageDecidesTheDeleteContract
         $this->assertSame(0, $manager->delete($token));
     }
 
+    /**
+     * @param positive-int $batchSize
+     */
     abstract protected function manager(int $batchSize = RefreshTokenManagerInterface::DEFAULT_BATCH_SIZE): RefreshTokenManagerInterface;
 }

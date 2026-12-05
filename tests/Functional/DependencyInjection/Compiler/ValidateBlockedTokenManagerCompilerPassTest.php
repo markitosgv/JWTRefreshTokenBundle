@@ -20,9 +20,9 @@ final class ValidateBlockedTokenManagerCompilerPassTest extends AbstractCompiler
 
     public function test_says_nothing_when_blocking_was_not_asked_for(): void
     {
-        $this->compile();
+        $this->expectNotToPerformAssertions();
 
-        $this->addToAssertionCount(1);
+        $this->compile();
     }
 
     public function test_says_nothing_when_the_blocklist_is_there(): void
@@ -30,9 +30,9 @@ final class ValidateBlockedTokenManagerCompilerPassTest extends AbstractCompiler
         $this->registerService('gesdinet_jwt_refresh_token.event_listener.block_previous_jwt', BlockPreviousJWTListener::class);
         $this->registerService('lexik_jwt_authentication.blocked_token_manager', \stdClass::class);
 
-        $this->compile();
+        $this->expectNotToPerformAssertions();
 
-        $this->addToAssertionCount(1);
+        $this->compile();
     }
 
     /**

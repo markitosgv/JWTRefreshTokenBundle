@@ -55,8 +55,8 @@ final class RefreshTokenRepositoryTest extends ODMTestCase
 
         $this->documentManager->flush();
 
-        /** @var RefreshTokenRepository $repo */
         $repo = $this->documentManager->getRepository(RefreshToken::class);
+        $this->assertInstanceOf(RefreshTokenRepository::class, $repo);
 
         $this->assertCount(0, $repo->findInvalid());
     }
@@ -77,8 +77,8 @@ final class RefreshTokenRepositoryTest extends ODMTestCase
 
         $this->documentManager->flush();
 
-        /** @var RefreshTokenRepository $repo */
         $repo = $this->documentManager->getRepository(RefreshToken::class);
+        $this->assertInstanceOf(RefreshTokenRepository::class, $repo);
 
         $this->assertCount(3, $repo->findInvalid());
     }
@@ -95,8 +95,8 @@ final class RefreshTokenRepositoryTest extends ODMTestCase
 
         $this->documentManager->flush();
 
-        /** @var RefreshTokenRepository $repo */
         $repo = $this->documentManager->getRepository(RefreshToken::class);
+        $this->assertInstanceOf(RefreshTokenRepository::class, $repo);
 
         $time = new DateTime();
         $time->modify('+1200 seconds');
@@ -121,8 +121,8 @@ final class RefreshTokenRepositoryTest extends ODMTestCase
 
         $this->documentManager->flush();
 
-        /** @var RefreshTokenRepository */
         $repo = $this->documentManager->getRepository(RefreshToken::class);
+        $this->assertInstanceOf(RefreshTokenRepository::class, $repo);
 
         $this->assertSame(2, $repo->deleteByUser($users[0]));
         $this->assertEmpty($repo->findBy(['username' => $users[0]->getUserIdentifier()]));
