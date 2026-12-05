@@ -191,9 +191,7 @@ final class AttachRefreshTokenOnSuccessListener
             return null;
         }
 
-        // Mutable, like the expiry the model already carries: the mapping that ships is Doctrine's
-        // `datetime`, which refuses a DateTimeImmutable outright
-        return new \DateTime()->setTimestamp(time() + $maxSessionLifetime);
+        return new \DateTimeImmutable()->setTimestamp(time() + $maxSessionLifetime);
     }
 
     /**

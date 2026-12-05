@@ -96,7 +96,7 @@ class TableSchemaManagerTest extends TestCase
             ],
             'valid' => [
                 'name' => 'expires_at',
-                'type' => Types::DATETIME_MUTABLE,
+                'type' => Types::DATETIME_IMMUTABLE,
             ],
         ];
 
@@ -232,7 +232,7 @@ class TableSchemaManagerTest extends TestCase
         $this->assertSame(Types::STRING, $config['username']['type']);
 
         $this->assertSame('valid', $config['valid']['name']);
-        $this->assertSame(Types::DATETIME_MUTABLE, $config['valid']['type']);
+        $this->assertSame(Types::DATETIME_IMMUTABLE, $config['valid']['type']);
     }
 
     public function testEmptyColumnConfigUsesDefaults(): void
@@ -310,7 +310,7 @@ class TableSchemaManagerTest extends TestCase
             ],
             'valid' => [
                 'name' => 'valid',
-                'type' => Types::DATETIME_IMMUTABLE, // Different from default DATETIME_MUTABLE
+                'type' => Types::DATETIMETZ_IMMUTABLE, // Different from default DATETIME_IMMUTABLE
             ],
         ];
 

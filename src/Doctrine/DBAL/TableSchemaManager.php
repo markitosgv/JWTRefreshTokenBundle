@@ -188,7 +188,7 @@ final readonly class TableSchemaManager
             ],
             'valid' => [
                 'name' => 'valid',
-                'type' => Types::DATETIME_MUTABLE,
+                'type' => Types::DATETIME_IMMUTABLE,
             ],
             'family' => [
                 'name' => 'family',
@@ -196,7 +196,7 @@ final readonly class TableSchemaManager
             ],
             'familyValid' => [
                 'name' => 'family_valid',
-                'type' => Types::DATETIME_MUTABLE,
+                'type' => Types::DATETIME_IMMUTABLE,
             ],
         ];
     }

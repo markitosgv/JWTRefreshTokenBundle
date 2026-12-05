@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Gesdinet\JWTRefreshTokenBundle\Tests\Functional\Contract;
 
-use DateTime;
 use Gesdinet\JWTRefreshTokenBundle\Model\ExpiredRefreshTokenManagerInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenManagerInterface;
 use Gesdinet\JWTRefreshTokenBundle\Tests\Services\UserCreator;
@@ -65,7 +64,7 @@ trait ExpiredRefreshTokenManagerContract
         $this->storeLastingFor($manager, 'lasts-ten-minutes', 600);
         $this->storeLastingFor($manager, 'lasts-a-day', 86400);
 
-        $this->assertSame(1, $manager->revokeAllExpired(new DateTime('+1 hour')));
+        $this->assertSame(1, $manager->revokeAllExpired(new \DateTimeImmutable('+1 hour')));
 
         $this->assertNull($manager->get('lasts-ten-minutes'));
         $this->assertNotNull($manager->get('lasts-a-day'));

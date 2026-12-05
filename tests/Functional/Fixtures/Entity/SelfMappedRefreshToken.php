@@ -32,6 +32,6 @@ class SelfMappedRefreshToken extends AbstractRefreshToken
     #[ORM\Column(type: 'string', length: 255)]
     protected ?string $username = null;
 
-    #[ORM\Column(type: 'datetime')]
+    #[ORM\Column(type: 'datetime_immutable')]
     protected ?DateTimeInterface $valid = null;
 }

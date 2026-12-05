@@ -12,8 +12,8 @@
 
         <field name="refreshToken" type="string" column="refresh_token" length="128" unique="true"/>
         <field name="username" type="string" length="255" column="username"/>
-        <field name="valid" type="datetime"/>
+        <field name="valid" type="datetime_immutable"/>
         <field name="family" type="string" column="family" length="32" nullable="true"/>
-        <field name="familyValid" type="datetime" column="family_valid" nullable="true"/>
+        <field name="familyValid" type="datetime_immutable" column="family_valid" nullable="true"/>
     </mapped-superclass>
 </doctrine-mapping>

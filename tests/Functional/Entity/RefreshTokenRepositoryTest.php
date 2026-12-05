@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Gesdinet\JWTRefreshTokenBundle\Tests\Functional\Entity;
 
-use DateTime;
+use DateTimeImmutable;
 use Doctrine\ORM\Tools\SchemaTool;
 use Gesdinet\JWTRefreshTokenBundle\Doctrine\RefreshTokenManager;
 use Gesdinet\JWTRefreshTokenBundle\Entity\RefreshTokenRepository;
@@ -129,8 +129,7 @@ final class RefreshTokenRepositoryTest extends ORMTestCase
         /** @var RefreshTokenRepository $repo */
         $repo = $this->entityManager->getRepository(RefreshToken::class);
 
-        $time = new DateTime();
-        $time->modify('+1200 seconds');
+        $time = new DateTimeImmutable()->modify('+1200 seconds');
 
         $this->assertCount(5, $repo->findInvalid($time));
     }

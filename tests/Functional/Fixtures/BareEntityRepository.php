@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Gesdinet\JWTRefreshTokenBundle\Tests\Functional\Fixtures;
 
-use DateTime;
+use DateTimeImmutable;
 use DateTimeInterface;
 use Doctrine\ORM\EntityRepository;
 use Gesdinet\JWTRefreshTokenBundle\Doctrine\RefreshTokenRepositoryInterface;
@@ -41,7 +41,7 @@ final class BareEntityRepository extends EntityRepository implements RefreshToke
         /** @var list<BareRepositoryRefreshToken> $tokens */
         $tokens = $this->createQueryBuilder('t')
             ->where('t.valid < :datetime')
-            ->setParameter('datetime', $datetime ?? new DateTime())
+            ->setParameter('datetime', $datetime ?? new DateTimeImmutable())
             ->setFirstResult($offset)
             ->setMaxResults($batchSize)
             ->getQuery()

@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Gesdinet\JWTRefreshTokenBundle\Command;
 
-use DateTime;
+use DateTimeImmutable;
 use Gesdinet\JWTRefreshTokenBundle\Model\ExpiredRefreshTokenManagerInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenManagerInterface;
@@ -41,7 +41,7 @@ final class ClearInvalidRefreshTokensCommand extends Command
     #[\Override]
     protected function configure(): void
     {
-        $this->addArgument('datetime', InputArgument::OPTIONAL, 'An optional date, all tokens before this date will be removed; the value should be able to be parsed by DateTime.', 'now');
+        $this->addArgument('datetime', InputArgument::OPTIONAL, 'An optional date, all tokens before this date will be removed; the value should be able to be parsed by DateTimeImmutable.', 'now');
         $this->addOption('batch-size', 'b', InputOption::VALUE_REQUIRED, 'Number of tokens to process per batch', $this->defaultBatchSize);
         $this->addOption('direct', null, InputOption::VALUE_NONE, 'Delete the tokens with one statement instead of reading them first');
         $this->setHelp(
@@ -80,7 +80,7 @@ final class ClearInvalidRefreshTokensCommand extends Command
             return Command::INVALID;
         }
 
-        $datetime = new DateTime($datetimeArgument);
+        $datetime = new DateTimeImmutable($datetimeArgument);
 
         if (true === $input->getOption('direct')) {
             return $this->clearDirectly($input, $output, $io, $datetime);
@@ -119,7 +119,7 @@ final class ClearInvalidRefreshTokensCommand extends Command
     /**
      * Deletes the expired tokens without reading them, for a backlog too large to hydrate.
      */
-    private function clearDirectly(InputInterface $input, OutputInterface $output, SymfonyStyle $io, DateTime $datetime): int
+    private function clearDirectly(InputInterface $input, OutputInterface $output, SymfonyStyle $io, DateTimeImmutable $datetime): int
     {
         // The option is on the command rather than on the manager interface, so a manager that
         // cannot do this has to be turned away here. Saying which interface is missing beats
