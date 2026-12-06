@@ -3,7 +3,7 @@
 namespace Gesdinet\JWTRefreshTokenBundle\Document;
 
 use DateTimeInterface;
-use DateTime;
+use DateTimeImmutable;
 use Doctrine\ODM\MongoDB\Repository\DocumentRepository;
 use Gesdinet\JWTRefreshTokenBundle\Doctrine\DeleteExpiredRefreshTokenRepositoryInterface;
 use Gesdinet\JWTRefreshTokenBundle\Doctrine\DeleteRefreshTokenRepositoryInterface;
@@ -27,7 +27,7 @@ class RefreshTokenRepository extends DocumentRepository implements RefreshTokenR
     {
         return $this->createQueryBuilder()
             ->field('valid')
-            ->lt($datetime ?? new DateTime())
+            ->lt($datetime ?? new DateTimeImmutable())
             ->getQuery()
             ->getIterator();
     }
@@ -40,7 +40,7 @@ class RefreshTokenRepository extends DocumentRepository implements RefreshTokenR
     {
         $qb = $this->createQueryBuilder()
             ->field('valid')
-            ->lt($datetime ?? new DateTime());
+            ->lt($datetime ?? new DateTimeImmutable());
 
         if (null !== $batchSize) {
             $qb->limit($batchSize);
@@ -108,7 +108,7 @@ class RefreshTokenRepository extends DocumentRepository implements RefreshTokenR
         /** @var DeleteResult $result */
         $result = $this->createQueryBuilder()
             ->field('valid')
-            ->lt($datetime ?? new DateTime())
+            ->lt($datetime ?? new DateTimeImmutable())
             ->remove()
             ->getQuery()
             ->execute();

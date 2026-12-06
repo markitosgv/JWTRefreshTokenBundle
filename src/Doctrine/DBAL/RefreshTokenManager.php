@@ -15,6 +15,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\Query\QueryBuilder;
+use Doctrine\DBAL\Types\Types;
 use Gesdinet\JWTRefreshTokenBundle\Model\ExpiredRefreshTokenManagerInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\ListRefreshTokenManagerInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface;
@@ -109,7 +110,7 @@ final readonly class RefreshTokenManager implements ExpiredRefreshTokenManagerIn
         $username = $data[$this->getColumnName('username')] ?? $data['username'] ?? null;
         $valid = $this->connection->convertToPHPValue(
             $data[$this->getColumnName('valid')] ?? $data['valid'] ?? null,
-            $this->columnConfig['valid']['type'] ?? 'datetime'
+            $this->getValidColumnType()
         );
 
         if (is_string($refreshToken)) {
@@ -191,12 +192,13 @@ final readonly class RefreshTokenManager implements ExpiredRefreshTokenManagerIn
             throw new \InvalidArgumentException('Cannot save a refresh token without a token string.');
         }
 
+        $validType = $this->getValidColumnType();
         $parameters = [
             'refresh_token' => $refreshTokenString,
             'username' => $refreshToken->getUsername(),
-            'valid' => $refreshToken->getValid(),
+            'valid' => self::coerceDateTimeForType($refreshToken->getValid(), $validType),
         ];
-        $types = ['valid' => 'datetime'];
+        $types = ['valid' => $validType];
 
         // Updating first tells us whether the row is there, so the read the other way round needs
         // does not happen. The token string is the natural key, so at most one row matches.
@@ -305,7 +307,7 @@ final readonly class RefreshTokenManager implements ExpiredRefreshTokenManagerIn
     public function revokeAllInvalidBatch(?\DateTimeInterface $datetime = null, ?int $batchSize = null, int $offset = 0, bool $andFlush = true): array
     {
         $batchSize ??= $this->defaultBatchSize;
-        $datetime ??= new \DateTime();
+        $datetime ??= new \DateTimeImmutable();
         $allRevokedData = [];
 
         $this->connection->beginTransaction();
@@ -352,20 +354,21 @@ final readonly class RefreshTokenManager implements ExpiredRefreshTokenManagerIn
     #[\Override]
     public function revokeAllInvalid(?\DateTimeInterface $datetime = null, bool $andFlush = true): array
     {
-        $datetime ??= new \DateTime();
+        $validType = $this->getValidColumnType();
+        $datetime = self::coerceDateTimeForType($datetime ?? new \DateTimeImmutable(), $validType);
 
         $this->connection->beginTransaction();
         try {
             $invalidData = $this->query()
                 ->where($this->quoteColumnIdentifier('valid').' < :datetime')
-                ->setParameter('datetime', $datetime, 'datetime')
+                ->setParameter('datetime', $datetime, $validType)
                 ->fetchAllAssociative();
 
             if ([] !== $invalidData) {
                 $this->connection->createQueryBuilder()
                     ->delete($this->quoteTableIdentifier())
                     ->where($this->quoteColumnIdentifier('valid').' < :datetime')
-                    ->setParameter('datetime', $datetime, 'datetime')
+                    ->setParameter('datetime', $datetime, $validType)
                     ->executeStatement();
             }
 
@@ -391,10 +394,12 @@ final readonly class RefreshTokenManager implements ExpiredRefreshTokenManagerIn
     #[\Override]
     public function revokeAllExpired(?\DateTimeInterface $datetime = null): int
     {
+        $validType = $this->getValidColumnType();
+
         return (int) $this->connection->createQueryBuilder()
             ->delete($this->quoteTableIdentifier())
             ->where($this->quoteColumnIdentifier('valid').' < :datetime')
-            ->setParameter('datetime', $datetime ?? new \DateTime(), 'datetime')
+            ->setParameter('datetime', self::coerceDateTimeForType($datetime ?? new \DateTimeImmutable(), $validType), $validType)
             ->executeStatement();
     }
 
@@ -424,10 +429,13 @@ final readonly class RefreshTokenManager implements ExpiredRefreshTokenManagerIn
      */
     private function generateInvalidTokenBatches(\DateTimeInterface $datetime, int $batchSize, int $offset): \Generator
     {
+        $validType = $this->getValidColumnType();
+        $boundDatetime = self::coerceDateTimeForType($datetime, $validType);
+
         do {
             $qb = $this->query()
                 ->where($this->quoteColumnIdentifier('valid').' < :datetime')
-                ->setParameter('datetime', $datetime, 'datetime')
+                ->setParameter('datetime', $boundDatetime, $validType)
                 ->setMaxResults($batchSize)
                 ->setFirstResult($offset);
 
@@ -451,5 +459,30 @@ final readonly class RefreshTokenManager implements ExpiredRefreshTokenManagerIn
                 $this->quoteColumnIdentifier('valid')
             )
             ->from($this->quoteTableIdentifier());
+    }
+
+    /**
+     * @psalm-mutation-free
+     */
+    private function getValidColumnType(): string
+    {
+        return $this->columnConfig['valid']['type'] ?? Types::DATETIME_IMMUTABLE;
+    }
+
+    /**
+     * DBAL's DateTimeType and DateTimeImmutableType each reject the other PHP class on write.
+     * Normalising here keeps callers free to pass any DateTimeInterface.
+     */
+    private static function coerceDateTimeForType(?\DateTimeInterface $value, string $type): ?\DateTimeInterface
+    {
+        if (null === $value) {
+            return null;
+        }
+
+        return match ($type) {
+            Types::DATETIME_IMMUTABLE, Types::DATETIMETZ_IMMUTABLE, Types::DATE_IMMUTABLE, Types::TIME_IMMUTABLE => $value instanceof \DateTimeImmutable ? $value : \DateTimeImmutable::createFromInterface($value),
+            Types::DATETIME_MUTABLE, Types::DATETIMETZ_MUTABLE, Types::DATE_MUTABLE, Types::TIME_MUTABLE => $value instanceof \DateTime ? $value : \DateTime::createFromImmutable($value),
+            default => $value,
+        };
     }
 }

@@ -2,8 +2,8 @@
 
 namespace Gesdinet\JWTRefreshTokenBundle\Entity;
 
+use DateTimeImmutable;
 use DateTimeInterface;
-use DateTime;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\EntityRepository;
 use Gesdinet\JWTRefreshTokenBundle\Doctrine\DeleteExpiredRefreshTokenRepositoryInterface;
@@ -28,7 +28,7 @@ class RefreshTokenRepository extends EntityRepository implements RefreshTokenRep
         /** @var list<RefreshToken> $tokens */
         $tokens = $this->createQueryBuilder('u')
             ->where('u.valid < :datetime')
-            ->setParameter(':datetime', $datetime ?? new DateTime())
+            ->setParameter(':datetime', self::asImmutable($datetime))
             ->getQuery()
             ->getResult();
 
@@ -55,7 +55,7 @@ class RefreshTokenRepository extends EntityRepository implements RefreshTokenRep
         /** @var list<RefreshToken> $tokens */
         $tokens = $this->createQueryBuilder('u')
             ->where('u.valid < :datetime')
-            ->setParameter(':datetime', $datetime ?? new DateTime())
+            ->setParameter(':datetime', self::asImmutable($datetime))
             ->setFirstResult($offset)
             ->setMaxResults($batchSize)
             ->getQuery()
@@ -114,7 +114,7 @@ class RefreshTokenRepository extends EntityRepository implements RefreshTokenRep
         $deleted = $this->createQueryBuilder('rt')
             ->delete()
             ->where('rt.valid < :datetime')
-            ->setParameter('datetime', $datetime ?? new DateTime())
+            ->setParameter('datetime', self::asImmutable($datetime))
             ->getQuery()
             ->execute();
 
@@ -133,5 +133,14 @@ class RefreshTokenRepository extends EntityRepository implements RefreshTokenRep
             ->execute();
 
         return $deleted;
+    }
+
+    private static function asImmutable(?DateTimeInterface $datetime): DateTimeImmutable
+    {
+        if (null === $datetime) {
+            return new DateTimeImmutable();
+        }
+
+        return $datetime instanceof DateTimeImmutable ? $datetime : DateTimeImmutable::createFromInterface($datetime);
     }
 }

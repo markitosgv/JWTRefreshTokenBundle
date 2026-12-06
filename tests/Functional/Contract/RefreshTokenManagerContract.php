@@ -72,7 +72,7 @@ trait RefreshTokenManagerContract
 
         $manager->save($token);
 
-        $this->assertCount(1, $manager->revokeAllInvalid(new \DateTime('+1 year')), 'The token should be stored once');
+        $this->assertCount(1, $manager->revokeAllInvalid(new \DateTimeImmutable('+1 year')), 'The token should be stored once');
     }
 
     public function test_deletes_a_stored_token_and_reports_the_row(): void
