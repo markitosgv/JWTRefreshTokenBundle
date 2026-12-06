@@ -252,6 +252,7 @@ final class OpenApiFactoryTest extends TestCase
         bool $returnExpiration = false,
         ?array $cookieSettings = null,
         ?OpenApi $decorated = null,
+        bool $rateLimiterEnabled = false,
     ): OpenApiFactory {
         $inner = $this->createStub(OpenApiFactoryInterface::class);
         $inner->method('__invoke')->willReturn($decorated ?? $this->specificationWithTheLoginEndpoint());
@@ -263,7 +264,28 @@ final class OpenApiFactoryTest extends TestCase
             $returnExpiration,
             'refresh_token_expiration',
             $cookieSettings ?? ['enabled' => false],
+            $rateLimiterEnabled,
         );
+    }
+
+    public function testDocumentsRateLimitResponseWhenRateLimiterIsEnabled(): void
+    {
+        $operation = $this->factory(rateLimiterEnabled: true)()->getPaths()->getPath(self::CHECK_PATH)?->getPost();
+
+        $this->assertInstanceOf(Operation::class, $operation);
+        $responses = $operation->getResponses() ?? [];
+        $this->assertArrayHasKey(Response::HTTP_TOO_MANY_REQUESTS, $responses);
+    }
+
+    public function testLeavesAnAlreadyDocumentedRefreshEndpointAlone(): void
+    {
+        $existingOperation = new Operation()->withOperationId('custom_refresh');
+        $decorated = $this->emptySpecification();
+        $decorated->getPaths()->addPath(self::CHECK_PATH, new PathItem()->withPost($existingOperation));
+
+        $operation = $this->factory(decorated: $decorated)()->getPaths()->getPath(self::CHECK_PATH)?->getPost();
+
+        $this->assertSame('custom_refresh', $operation?->getOperationId());
     }
 
     /**

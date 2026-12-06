@@ -58,6 +58,7 @@ final readonly class OpenApiFactory implements OpenApiFactoryInterface
         private bool $returnExpiration,
         private string $returnExpirationParameterName,
         private array $cookieSettings,
+        private bool $rateLimiterEnabled = false,
     ) {
     }
 
@@ -69,7 +70,13 @@ final readonly class OpenApiFactory implements OpenApiFactoryInterface
         $this->completeTheLoginResponse($openApi);
 
         foreach ($this->checkPaths as $checkPath) {
-            $openApi->getPaths()->addPath($checkPath, new PathItem()->withPost($this->refreshOperation()));
+            $existingPath = $openApi->getPaths()->getPath($checkPath);
+
+            if (null !== $existingPath?->getPost()) {
+                continue;
+            }
+
+            $openApi->getPaths()->addPath($checkPath, ($existingPath ?? new PathItem())->withPost($this->refreshOperation()));
         }
 
         return $openApi;
@@ -150,6 +157,39 @@ final readonly class OpenApiFactory implements OpenApiFactoryInterface
 
     private function refreshOperation(): Operation
     {
+        $responses = [
+            Response::HTTP_OK => [
+                'description' => 'JWT refreshed',
+                'content' => [
+                    'application/json' => [
+                        'schema' => [
+                            'type' => 'object',
+                            'properties' => array_merge(
+                                ['token' => ['readOnly' => true, 'type' => 'string', 'nullable' => false]],
+                                $this->responseProperties(),
+                            ),
+                            'required' => ['token'],
+                        ],
+                    ],
+                ],
+            ],
+            Response::HTTP_UNAUTHORIZED => [
+                'description' => 'The refresh token is missing, unknown or has expired',
+            ],
+        ];
+
+        if ($this->rateLimiterEnabled) {
+            $responses[Response::HTTP_TOO_MANY_REQUESTS] = [
+                'description' => 'Too many refresh attempts',
+                'headers' => [
+                    'Retry-After' => [
+                        'description' => 'Seconds to wait before retrying',
+                        'schema' => ['type' => 'integer'],
+                    ],
+                ],
+            ];
+        }
+
         return new Operation()
             ->withOperationId('gesdinet_jwt_refresh_token_post')
             ->withTags(['Login Check'])
@@ -158,26 +198,7 @@ final readonly class OpenApiFactory implements OpenApiFactoryInterface
                 ? 'Returns a new JWT, and a refresh token to use for the next exchange.'
                 : sprintf('The refresh token is read from the "%s" cookie, so the request needs no body. The new one is returned the same way.', $this->tokenParameterName))
             ->withRequestBody($this->tokenIsInTheBody() ? $this->refreshRequestBody() : null)
-            ->withResponses([
-                Response::HTTP_OK => [
-                    'description' => 'JWT refreshed',
-                    'content' => [
-                        'application/json' => [
-                            'schema' => [
-                                'type' => 'object',
-                                'properties' => array_merge(
-                                    ['token' => ['readOnly' => true, 'type' => 'string', 'nullable' => false]],
-                                    $this->responseProperties(),
-                                ),
-                                'required' => ['token'],
-                            ],
-                        ],
-                    ],
-                ],
-                Response::HTTP_UNAUTHORIZED => [
-                    'description' => 'The refresh token is missing, unknown or has expired',
-                ],
-            ]);
+            ->withResponses($responses);
     }
 
     private function refreshRequestBody(): RequestBody

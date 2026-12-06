@@ -25,5 +25,6 @@ return static function (ContainerConfigurator $container): void {
             param($vendor.'.return_expiration'),
             param($vendor.'.return_expiration_parameter_name'),
             param($vendor.'.cookie'),
+            param($vendor.'.rate_limiter.enabled'),
         ]);
 };

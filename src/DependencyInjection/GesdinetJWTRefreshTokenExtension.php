@@ -177,6 +177,8 @@ final class GesdinetJWTRefreshTokenExtension extends ConfigurableExtension
             $container->setParameter('gesdinet_jwt_refresh_token.check_paths', []);
         }
 
+        $container->setParameter('gesdinet_jwt_refresh_token.rate_limiter.enabled', $mergedConfig['rate_limiter']['enabled']);
+
         $loader->load('api_platform.php');
     }
 
