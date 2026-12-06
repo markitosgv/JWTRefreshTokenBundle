@@ -21,6 +21,8 @@ use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface;
  * @method T|null findOneBy(array<string, mixed> $criteria, array<string, string>|null $orderBy = null)
  *
  * @psalm-mutable
+ *
+ * @psalm-suppress MethodSignatureMustProvideReturnType
  */
 interface RefreshTokenRepositoryInterface extends ObjectRepository
 {
