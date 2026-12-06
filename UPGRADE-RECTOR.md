@@ -1,6 +1,6 @@
 # Upgrading with Rector
 
-Rule sets for every hop from 1.5 to 3.0, and the order to run them in.
+Rule sets for every hop from 1.5 to 3.2, and the order to run them in.
 
 **Read this first: most of the work is not code.** What changed across these releases is mostly
 configuration, the database schema, and which classes may be extended. Rector reads PHP, so it
@@ -50,6 +50,8 @@ Each step is: bump the constraint, install, run the set, run the checklist, run 
 | 2.0 → 2.1 | `gesdinet-jwt-refresh-token-21.php` | Nothing — 2.1 fixed return values |
 | 2.1 → 2.2 | `gesdinet-jwt-refresh-token-22.php` | Nothing — 2.2 only added |
 | 2.2 → 3.0 | `gesdinet-jwt-refresh-token-30.php` | Nothing — 3.0 changed config and schema |
+| 3.0 → 3.1 | `gesdinet-jwt-refresh-token-31.php` | Nothing — 3.1 added `revokeAllExpired()` and fixed `hash_tokens` |
+| 3.1 → 3.2 | `gesdinet-jwt-refresh-token-32.php` | Nothing — 3.2 switched mappings to `DateTimeImmutable` |
 
 There is also `gesdinet-jwt-refresh-token-all.php`, which imports all four in order. Use it when the
 application is small enough that the whole jump is one piece of work; you lose the chance to run your
@@ -215,6 +217,42 @@ alone.
 All opt-in, all documented in UPGRADE-3.0.md: `reuse_detection` (the one with the most security
 value), `block_jwts_on_revocation`, `rate_limiter`, `max_session_lifetime`, and the per-firewall
 options if you have more than one API.
+
+---
+
+## Step 5: 3.0 → 3.1
+
+```bash
+composer require gesdinet/jwt-refresh-token-bundle:^3.1
+```
+
+The set is empty. 3.1 is a drop-in minor release with one security fix and one opt-in clearing path:
+
+1. **If you use `hash_tokens: true`**, upgrade immediately: 3.1.0 refuses tokens in the stored
+   hash format before the `accept_stored_in_the_clear` fallback.
+2. **Optional `--direct` clearing**: `gesdinet:jwt:clear --direct` deletes expired rows in a
+   single statement without hydrating entities. Custom repositories can opt in by implementing
+   `Doctrine\DeleteExpiredRefreshTokenRepositoryInterface`.
+
+---
+
+## Step 6: 3.1 → 3.2
+
+```bash
+composer require gesdinet/jwt-refresh-token-bundle:^3.2
+```
+
+The set is empty. Public signatures keep `\DateTimeInterface`, so most applications need no changes.
+
+### What to check
+
+1. **Code inspecting `getValid()` or `getFamilyValid()`**: instances returned by the bundle are now
+   `\DateTimeImmutable` instead of mutable `\DateTime`. Replace any `instanceof \DateTime` checks
+   with `instanceof \DateTimeInterface` and assign the return value of `->modify(...)`.
+2. **No database migration is needed** on Doctrine DBAL 4.
+3. **Run `php bin/console gesdinet:jwt:doctor`** to check your configuration for production
+   hardening opportunities (`hash_tokens`, `single_use`, `reuse_detection`, `rate_limiter`,
+   `cleanup_schedule`). See [UPGRADE-3.2.md](UPGRADE-3.2.md) for the full release notes.
 
 ---
 
