@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.2.0
 
 ### Added
 
@@ -16,7 +16,7 @@
 
 * With `single_use`, two refresh requests presenting the same token at the same time could both be given a new pair, which is the stolen-token case rotation exists to end. The success listener ignored what `delete()` reported, and with `hash_tokens` it looked the token up a second time, so a request whose token had just been spent by the other was handed a replacement in a chain of its own, out of reach of reuse detection and `max_session_lifetime`. The token is now spent only when the storage reports deleting its row; the request that loses is refused like a replayed token, with nothing issued. The listener uses the token the authenticator loaded, recognised by the value presented, which `PostRefreshTokenAuthenticationToken::getPresentedRefreshToken()` now carries for the request (it is not serialized)
 * `Doctrine\RefreshTokenManager::delete()` asks the database what it deleted for a repository that does not implement `DeleteRefreshTokenRepositoryInterface`, when it sits behind an ORM entity manager. It read the token back and reported a deleted row, which both of two concurrent callers were told
-* Map `valid` and `familyValid` as `datetime_immutable` instead of `datetime` in the Doctrine ORM mapping and the DBAL schema/manager defaults, and build `DateTimeImmutable` instances across models, repositories, listeners, commands, and cache hydration. Avoids the `DateTimeType` deprecation introduced in Doctrine DBAL 4.6 while keeping `DateTimeInterface` on all public getters and setters and preserving custom `dbal_columns` overrides ([#438](https://github.com/markitosgv/JWTRefreshTokenBundle/issues/438), [#439](https://github.com/markitosgv/JWTRefreshTokenBundle/issues/439))
+* Map `valid` and `familyValid` as `datetime_immutable` in Doctrine ORM and DBAL and `date_immutable` in MongoDB ODM, and build `DateTimeImmutable` instances across models, repositories, listeners, commands, and cache hydration. Avoids the `DateTimeType` deprecation introduced in Doctrine DBAL 4.6 while keeping `DateTimeInterface` on all public getters and setters and preserving custom `dbal_columns` overrides ([#438](https://github.com/markitosgv/JWTRefreshTokenBundle/issues/438), [#439](https://github.com/markitosgv/JWTRefreshTokenBundle/issues/439))
 
 ## 3.1.0
 
