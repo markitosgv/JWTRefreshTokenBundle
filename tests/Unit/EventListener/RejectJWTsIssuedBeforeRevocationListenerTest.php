@@ -73,7 +73,7 @@ final class RejectJWTsIssuedBeforeRevocationListenerTest extends TestCase
             ->with('someone')
             ->willReturn(null);
 
-        (new RejectJWTsIssuedBeforeRevocationListener($registry))(
+        new RejectJWTsIssuedBeforeRevocationListener($registry)(
             new JWTDecodedEvent(['username' => 'someone', 'iat' => time()])
         );
     }
@@ -91,7 +91,7 @@ final class RejectJWTsIssuedBeforeRevocationListenerTest extends TestCase
             ->with('someone@example.com')
             ->willReturn(null);
 
-        (new RejectJWTsIssuedBeforeRevocationListener($registry, 'email'))(
+        new RejectJWTsIssuedBeforeRevocationListener($registry, 'email')(
             new JWTDecodedEvent(['email' => 'someone@example.com', 'iat' => time()])
         );
     }
@@ -122,7 +122,7 @@ final class RejectJWTsIssuedBeforeRevocationListenerTest extends TestCase
 
         $event = new JWTDecodedEvent($payload);
 
-        (new RejectJWTsIssuedBeforeRevocationListener($registry))($event);
+        new RejectJWTsIssuedBeforeRevocationListener($registry)($event);
 
         $this->assertTrue($event->isValid());
     }
