@@ -133,7 +133,7 @@ final class RefreshTokenAuthenticatorTest extends TestCase
         $this->createRefreshTokenGetUsernameExpectation($refreshToken, 'test@example.com');
 
         $passport = $this->refreshTokenAuthenticator->authenticate($request);
-        $this->assertInstanceOf(Passport::class, $passport);
+        $this->assertSame('test@example.com', $passport->getBadge(\Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge::class)?->getUserIdentifier());
     }
 
     public function testAuthenticatesTheRequestWhenTtlUpdateIsEnabled(): void
@@ -163,7 +163,7 @@ final class RefreshTokenAuthenticatorTest extends TestCase
             ->method('save')
             ->with($refreshToken);
 
-        $this->assertInstanceOf(Passport::class, $this->refreshTokenAuthenticator->authenticate($request));
+        $this->refreshTokenAuthenticator->authenticate($request);
     }
 
     public function testBringsForwardTheExpirationWhenTheConfiguredTtlIsNegative(): void
@@ -188,7 +188,7 @@ final class RefreshTokenAuthenticatorTest extends TestCase
             ->method('setValid')
             ->with($this->callback(static fn (DateTimeInterface $valid): bool => $valid < new DateTime()));
 
-        $this->assertInstanceOf(Passport::class, $this->refreshTokenAuthenticator->authenticate($request));
+        $this->refreshTokenAuthenticator->authenticate($request);
     }
 
     public function testDoesNotAuthenticateTheRequestWhenTheTokenIsNotValid(): void
@@ -386,7 +386,7 @@ final class RefreshTokenAuthenticatorTest extends TestCase
         $passport->setAttribute('refreshToken', $this->createMock(RefreshTokenInterface::class));
 
         $token = $this->refreshTokenAuthenticator->createToken($passport, 'test');
-        $this->assertInstanceOf(TokenInterface::class, $token);
+        $this->assertInstanceOf(PostRefreshTokenAuthenticationToken::class, $token);
     }
 
     /**

@@ -155,7 +155,7 @@ final class RefreshTokenRepositoryTest extends ORMTestCase
         $this->assertInstanceOf(RefreshTokenRepository::class, $repo);
 
         $this->assertSame(2, $repo->deleteByUser($users[0]));
-        $this->assertEmpty($repo->findBy(['username' => $users[0]->getUserIdentifier()]));
+        $this->assertSame([], $repo->findBy(['username' => $users[0]->getUserIdentifier()]));
         $this->assertCount(1, $repo->findBy(['username' => $users[1]->getUserIdentifier()]));
     }
 

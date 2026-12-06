@@ -42,3 +42,6 @@ jobs:
       # which of them owns the rules they both have an opinion about.
       - name: PHP-CS-Fixer
         run: bin/php-cs-fixer fix --dry-run --diff
+
+      - name: PHPStan
+        run: bin/phpstan analyse --no-progress

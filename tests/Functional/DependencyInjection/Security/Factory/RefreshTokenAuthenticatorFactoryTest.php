@@ -288,7 +288,7 @@ final class RefreshTokenAuthenticatorFactoryTest extends TestCase
     /**
      * @param array<string, mixed> $config
      *
-     * @return array{check_path: string, provider?: string, success_handler?: string, failure_handler?: string, invalidate_token_on_logout: bool}
+     * @return array{check_path: string, provider?: string, success_handler?: string, failure_handler?: string, invalidate_token_on_logout: bool, ttl?: int|null, ttl_update?: bool|null, token_parameter_name?: string|null, single_use?: bool|null, single_use_ttl_update?: bool|null, max_session_lifetime?: int|null, max_tokens_per_user?: int|null, return_expiration?: bool|null, return_expiration_parameter_name?: string|null}
      */
     private function processConfiguration(array $config): array
     {

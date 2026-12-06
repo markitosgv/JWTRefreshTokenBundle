@@ -41,7 +41,7 @@ final class RefreshTokenGeneratorTest extends TestCase
             ->willReturn(RefreshToken::class);
 
         $this->assertInstanceOf(
-            RefreshTokenInterface::class,
+            RefreshToken::class,
             $this->refreshTokenGenerator->createForUserWithTtl(UserCreator::create(), 600)
         );
     }
@@ -63,7 +63,7 @@ final class RefreshTokenGeneratorTest extends TestCase
             ->willReturn(RefreshToken::class);
 
         $this->assertInstanceOf(
-            RefreshTokenInterface::class,
+            RefreshToken::class,
             $this->refreshTokenGenerator->createForUserWithTtl(UserCreator::create(), 600)
         );
     }

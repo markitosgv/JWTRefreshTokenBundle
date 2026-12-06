@@ -68,7 +68,7 @@ final class EnsureTableExistsListenerTest extends TestCase
         $listener->onKernelRequest($event);
 
         $this->assertTrue($this->schemaManager->tableExists(), 'Table should be created');
-        $this->assertEmpty($this->logger->logs, 'No errors should be logged on success');
+        $this->assertSame([], $this->logger->logs, 'No errors should be logged on success');
     }
 
     public function testDoesNotRecreateExistingTable(): void
@@ -88,7 +88,7 @@ final class EnsureTableExistsListenerTest extends TestCase
         $listener->onKernelRequest($event);
 
         $this->assertTrue($this->schemaManager->tableExists());
-        $this->assertEmpty($this->logger->logs, 'No errors should be logged when table already exists');
+        $this->assertSame([], $this->logger->logs, 'No errors should be logged when table already exists');
     }
 
     public function testReportsAndRethrowsOnDatabaseFailure(): void

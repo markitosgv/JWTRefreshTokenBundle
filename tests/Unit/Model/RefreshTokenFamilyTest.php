@@ -7,6 +7,7 @@ namespace Gesdinet\JWTRefreshTokenBundle\Tests\Unit\Model;
 use Gesdinet\JWTRefreshTokenBundle\Document\RefreshToken as DocumentRefreshToken;
 use Gesdinet\JWTRefreshTokenBundle\Entity\RefreshToken as EntityRefreshToken;
 use Gesdinet\JWTRefreshTokenBundle\Model\FamilyAwareRefreshTokenInterface;
+use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface;
 use Gesdinet\JWTRefreshTokenBundle\Tests\Services\UserCreator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -51,7 +52,7 @@ final class RefreshTokenFamilyTest extends TestCase
     }
 
     /**
-     * @param class-string<FamilyAwareRefreshTokenInterface> $class
+     * @param class-string<RefreshTokenInterface> $class
      */
     #[DataProvider('tokenClasses')]
     public function test_it_is_recognisable_as_family_aware(string $class): void
