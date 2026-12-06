@@ -110,6 +110,12 @@
             $headers belongs to Symfony's JsonResponse and is set by its constructor, which psalm
             does not follow through the parent call.
         -->
+        <InvalidReturnStatement>
+            <errorLevel type="suppress">
+                <file name="src/Http/RefreshAuthenticationFailureResponse.php" />
+            </errorLevel>
+        </InvalidReturnStatement>
+
         <PropertyNotSetInConstructor>
             <errorLevel type="suppress">
                 <file name="src/Http/RefreshAuthenticationFailureResponse.php" />

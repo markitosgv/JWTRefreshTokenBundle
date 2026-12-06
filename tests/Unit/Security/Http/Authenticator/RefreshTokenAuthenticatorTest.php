@@ -133,7 +133,7 @@ final class RefreshTokenAuthenticatorTest extends TestCase
         $this->createRefreshTokenGetUsernameExpectation($refreshToken, 'test@example.com');
 
         $passport = $this->refreshTokenAuthenticator->authenticate($request);
-        $this->assertSame('test@example.com', $passport->getBadge(\Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge::class)?->getUserIdentifier());
+        $this->assertSame('test@example.com', $passport->getBadge(UserBadge::class)?->getUserIdentifier());
     }
 
     public function testAuthenticatesTheRequestWhenTtlUpdateIsEnabled(): void

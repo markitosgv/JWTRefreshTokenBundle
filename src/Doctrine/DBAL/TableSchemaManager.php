@@ -247,7 +247,7 @@ final readonly class TableSchemaManager
      */
     private function addPrimaryKey(Table $table, string $columnName): void
     {
-        /** @phpstan-ignore method.internal */
+        /* @phpstan-ignore method.internal */
         $table->addPrimaryKeyConstraint(new PrimaryKeyConstraint(null, [UnqualifiedName::unquoted($columnName)], false));
     }
 }

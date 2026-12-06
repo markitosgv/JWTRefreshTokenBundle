@@ -204,7 +204,7 @@ final class RefreshTokenManagerTest extends TestCase
         $this->repository
             ->expects($this->exactly(2))
             ->method('findInvalidBatch')
-            ->willReturnCallback(function (?\DateTimeInterface $arg1, ?int $arg2, int $arg3) use (&$remainingTokens): array {
+            ->willReturnCallback(function (?DateTimeInterface $arg1, ?int $arg2, int $arg3) use (&$remainingTokens): array {
                 $this->assertNull($arg1);
                 $this->assertSame(1000, $arg2);
                 $this->assertSame(0, $arg3);

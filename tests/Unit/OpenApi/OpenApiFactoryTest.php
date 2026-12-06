@@ -26,7 +26,7 @@ final class OpenApiFactoryTest extends TestCase
 
         $operation = $paths->getPath(self::CHECK_PATH)?->getPost();
 
-        $this->assertInstanceOf(\ApiPlatform\OpenApi\Model\Operation::class, $operation, 'The refresh endpoint should be documented');
+        $this->assertInstanceOf(Operation::class, $operation, 'The refresh endpoint should be documented');
         $this->assertSame('Exchanges a refresh token for a new JWT.', $operation->getSummary());
 
         $properties = $this->okProperties($operation);
@@ -39,7 +39,7 @@ final class OpenApiFactoryTest extends TestCase
     {
         $operation = $this->factory()()->getPaths()->getPath(self::CHECK_PATH)?->getPost();
 
-        $this->assertInstanceOf(\ApiPlatform\OpenApi\Model\Operation::class, $operation);
+        $this->assertInstanceOf(Operation::class, $operation);
 
         $requestBody = $operation->getRequestBody();
 
@@ -64,8 +64,8 @@ final class OpenApiFactoryTest extends TestCase
     {
         $openApi = $this->factory(checkPaths: ['/api/token/refresh', '/admin/token/refresh'])();
 
-        $this->assertInstanceOf(\ApiPlatform\OpenApi\Model\PathItem::class, $openApi->getPaths()->getPath('/api/token/refresh'));
-        $this->assertInstanceOf(\ApiPlatform\OpenApi\Model\PathItem::class, $openApi->getPaths()->getPath('/admin/token/refresh'));
+        $this->assertInstanceOf(PathItem::class, $openApi->getPaths()->getPath('/api/token/refresh'));
+        $this->assertInstanceOf(PathItem::class, $openApi->getPaths()->getPath('/admin/token/refresh'));
     }
 
     /**
@@ -119,7 +119,7 @@ final class OpenApiFactoryTest extends TestCase
 
         $refresh = $openApi->getPaths()->getPath(self::CHECK_PATH)?->getPost();
 
-        $this->assertInstanceOf(\ApiPlatform\OpenApi\Model\Operation::class, $refresh);
+        $this->assertInstanceOf(Operation::class, $refresh);
         $this->assertNull($refresh->getRequestBody(), 'The cookie carries it, so no body is asked for');
         $this->assertStringContainsString('cookie', (string) $refresh->getDescription());
     }
@@ -146,7 +146,7 @@ final class OpenApiFactoryTest extends TestCase
         $openApi = $this->factory(decorated: $this->emptySpecification())();
 
         $this->assertNull($openApi->getPaths()->getPath(self::LOGIN_PATH));
-        $this->assertInstanceOf(\ApiPlatform\OpenApi\Model\PathItem::class, $openApi->getPaths()->getPath(self::CHECK_PATH), 'The refresh endpoint is still documented');
+        $this->assertInstanceOf(PathItem::class, $openApi->getPaths()->getPath(self::CHECK_PATH), 'The refresh endpoint is still documented');
     }
 
     /**
@@ -200,7 +200,7 @@ final class OpenApiFactoryTest extends TestCase
 
         $openApi = $this->factory(decorated: new OpenApi(new Info('Test', '1.0'), [], $paths))();
 
-        $this->assertInstanceOf(\ApiPlatform\OpenApi\Model\PathItem::class, $openApi->getPaths()->getPath(self::CHECK_PATH), 'The refresh endpoint is still documented');
+        $this->assertInstanceOf(PathItem::class, $openApi->getPaths()->getPath(self::CHECK_PATH), 'The refresh endpoint is still documented');
     }
 
     /**
@@ -213,7 +213,7 @@ final class OpenApiFactoryTest extends TestCase
     {
         $operation = $openApi->getPaths()->getPath($path)?->getPost();
 
-        $this->assertInstanceOf(\ApiPlatform\OpenApi\Model\Operation::class, $operation, sprintf('"%s" should be documented', $path));
+        $this->assertInstanceOf(Operation::class, $operation, sprintf('"%s" should be documented', $path));
 
         return $this->okProperties($operation, false);
     }

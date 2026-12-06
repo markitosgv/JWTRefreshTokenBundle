@@ -136,7 +136,7 @@ final class LogoutEventListenerTest extends TestCase
         /** @var JsonResponse|null $response */
         $response = $event->getResponse();
 
-        $this->assertInstanceOf(\Symfony\Component\HttpFoundation\JsonResponse::class, $response);
+        $this->assertInstanceOf(JsonResponse::class, $response);
 
         $this->assertSame('{"code":200,"message":"The supplied refresh_token has been invalidated."}', $response->getContent());
         $this->assertSame(Response::HTTP_OK, $response->getStatusCode(), $response->getContent());
@@ -190,7 +190,7 @@ final class LogoutEventListenerTest extends TestCase
         /** @var JsonResponse|null $response */
         $response = $event->getResponse();
 
-        $this->assertInstanceOf(\Symfony\Component\HttpFoundation\JsonResponse::class, $response);
+        $this->assertInstanceOf(JsonResponse::class, $response);
 
         $this->assertSame('{"code":200,"message":"The supplied refresh_token has been invalidated."}', $response->getContent());
         $this->assertSame(Response::HTTP_OK, $response->getStatusCode(), $response->getContent());
@@ -234,7 +234,7 @@ final class LogoutEventListenerTest extends TestCase
         /** @var JsonResponse|null $response */
         $response = $event->getResponse();
 
-        $this->assertInstanceOf(\Symfony\Component\HttpFoundation\JsonResponse::class, $response);
+        $this->assertInstanceOf(JsonResponse::class, $response);
 
         $this->assertSame('{"code":200,"message":"The supplied refresh_token is already invalid."}', $response->getContent());
         $this->assertSame(Response::HTTP_OK, $response->getStatusCode(), $response->getContent());
@@ -271,7 +271,7 @@ final class LogoutEventListenerTest extends TestCase
         /** @var JsonResponse|null $response */
         $response = $event->getResponse();
 
-        $this->assertInstanceOf(\Symfony\Component\HttpFoundation\JsonResponse::class, $response);
+        $this->assertInstanceOf(JsonResponse::class, $response);
 
         $this->assertSame('{"code":400,"message":"No refresh_token found."}', $response->getContent());
         $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode(), $response->getContent());
