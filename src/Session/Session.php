@@ -65,6 +65,9 @@ final readonly class Session
          * device" rather than inviting somebody to sign themselves out by accident.
          */
         public bool $current,
+        public ?\DateTimeInterface $lastUsedAt = null,
+        public ?string $ipAddress = null,
+        public ?string $userAgent = null,
     ) {
     }
 }

@@ -17,6 +17,7 @@ use Gesdinet\JWTRefreshTokenBundle\Model\FamilyAwareRefreshTokenInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\FamilyRefreshTokenManagerInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\ListRefreshTokenManagerInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface;
+use Gesdinet\JWTRefreshTokenBundle\Model\SessionMetadataAwareRefreshTokenInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -116,11 +117,20 @@ final readonly class SessionLister
         $expiresAt = null;
         $endsAt = null;
         $current = false;
+        $lastUsedAt = null;
+        $ipAddress = null;
+        $userAgent = null;
 
         foreach ($tokens as $token) {
             $expiresAt = self::laterDate($expiresAt, $token->getValid());
             $endsAt ??= $token instanceof FamilyAwareRefreshTokenInterface ? $token->getFamilyValid() : null;
             $current = $current || (null !== $currentRefreshToken && $token->getRefreshToken() === $currentRefreshToken);
+
+            if ($token instanceof SessionMetadataAwareRefreshTokenInterface) {
+                $lastUsedAt = self::laterDate($lastUsedAt, $token->getLastUsedAt());
+                $ipAddress ??= $token->getIpAddress();
+                $userAgent ??= $token->getUserAgent();
+            }
         }
 
         return new Session(
@@ -131,6 +141,9 @@ final readonly class SessionLister
             $endsAt,
             \count($tokens),
             $current,
+            $lastUsedAt,
+            $ipAddress,
+            $userAgent,
         );
     }
 

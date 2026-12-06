@@ -20,6 +20,7 @@ use Gesdinet\JWTRefreshTokenBundle\Model\FamilyAwareRefreshTokenInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenManagerInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\RevokeRefreshTokenManagerInterface;
+use Gesdinet\JWTRefreshTokenBundle\Model\SessionMetadataAwareRefreshTokenInterface;
 use Gesdinet\JWTRefreshTokenBundle\Request\Extractor\ExtractorInterface;
 use Gesdinet\JWTRefreshTokenBundle\Security\Exception\TokenNotFoundException;
 use Gesdinet\JWTRefreshTokenBundle\Security\Http\Authenticator\Token\PostRefreshTokenAuthenticationToken;
@@ -263,7 +264,7 @@ final class AttachRefreshTokenOnSuccessListener
             $issuedToken = $this->reuseExistingToken($refreshTokenString, $options, $data);
         } else {
             $firewallName = $this->firewallMap?->getFirewallConfig($request)?->getName();
-            $issuedToken = $this->issueReplacementToken($user, $options, $remainingTtl, $inheritedFamily, $inheritedFamilyValid, $firewallName);
+            $issuedToken = $this->issueReplacementToken($user, $options, $remainingTtl, $inheritedFamily, $inheritedFamilyValid, $firewallName, $request);
             $refreshTokenString = $issuedToken->getRefreshToken();
             $data[$options['token_parameter_name']] = $refreshTokenString;
 
@@ -369,6 +370,7 @@ final class AttachRefreshTokenOnSuccessListener
         ?string $inheritedFamily,
         ?\DateTimeInterface $inheritedFamilyValid,
         ?string $firewallName = null,
+        ?Request $request = null,
     ): RefreshTokenInterface {
         // Starting the ttl over on every rotation means refreshing can be chained for as long
         // as the user keeps at it, so the replacement can be made to end when the token it
@@ -394,11 +396,24 @@ final class AttachRefreshTokenOnSuccessListener
             }
         }
 
+        if ($refreshToken instanceof SessionMetadataAwareRefreshTokenInterface && null !== $request) {
+            self::populateSessionMetadata($refreshToken, $request);
+        }
+
         $this->refreshTokenManager->save($refreshToken);
         $this->eventDispatcher?->dispatch(new RefreshTokenCreatedEvent($refreshToken, $firewallName));
         $this->enforceTheTokenLimit($user, $options['max_tokens_per_user']);
 
         return $refreshToken;
+    }
+
+    private static function populateSessionMetadata(SessionMetadataAwareRefreshTokenInterface $refreshToken, Request $request): void
+    {
+        $userAgent = $request->headers->get('User-Agent');
+
+        $refreshToken->setLastUsedAt(new \DateTimeImmutable());
+        $refreshToken->setIpAddress($request->getClientIp());
+        $refreshToken->setUserAgent(null !== $userAgent ? substr($userAgent, 0, 512) : null);
     }
 
     /**

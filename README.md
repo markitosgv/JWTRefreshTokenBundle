@@ -1206,6 +1206,14 @@ php bin/console gesdinet:jwt:sessions someone@example.com
 php bin/console gesdinet:jwt:sessions someone@example.com --end=FAMILY_ID
 ```
 
+### Session metadata (device, IP, last used)
+
+If your application builds an "Active Devices" UI, your custom refresh token entity can implement
+`Gesdinet\JWTRefreshTokenBundle\Model\SessionMetadataAwareRefreshTokenInterface` and use
+`Gesdinet\JWTRefreshTokenBundle\Model\SessionMetadataTrait`. When present, the bundle records
+`lastUsedAt`, `ipAddress`, and `userAgent` on each issued token and exposes them on
+`Gesdinet\JWTRefreshTokenBundle\Session\Session` via `SessionLister::forUser()`.
+
 ## Events
 
 ### Token Created and Revoked

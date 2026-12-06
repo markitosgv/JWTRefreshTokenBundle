@@ -6,9 +6,14 @@ namespace Gesdinet\JWTRefreshTokenBundle\Tests\Functional\Session;
 
 use Doctrine\ORM\Tools\SchemaTool;
 use Gesdinet\JWTRefreshTokenBundle\Doctrine\RefreshTokenManager;
+use Gesdinet\JWTRefreshTokenBundle\Model\AbstractRefreshToken;
+use Gesdinet\JWTRefreshTokenBundle\Model\FamilyAwareRefreshTokenInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\FamilyRefreshTokenManagerInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\ListRefreshTokenManagerInterface;
+use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenFamilyTrait;
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenManagerInterface;
+use Gesdinet\JWTRefreshTokenBundle\Model\SessionMetadataAwareRefreshTokenInterface;
+use Gesdinet\JWTRefreshTokenBundle\Model\SessionMetadataTrait;
 use Gesdinet\JWTRefreshTokenBundle\Session\SessionLister;
 use Gesdinet\JWTRefreshTokenBundle\Tests\Functional\Fixtures\Entity\RefreshToken;
 use Gesdinet\JWTRefreshTokenBundle\Tests\Functional\Fixtures\Entity\User;
@@ -215,6 +220,36 @@ final class SessionListerTest extends ORMTestCase
 
         $this->assertCount(1, $sessions);
         $this->assertSame(0, $sessions[0]->expiresAt->getTimestamp());
+    }
+
+    public function test_exposes_session_metadata_when_the_token_carries_it(): void
+    {
+        $token = new class() extends AbstractRefreshToken implements FamilyAwareRefreshTokenInterface, SessionMetadataAwareRefreshTokenInterface {
+            use RefreshTokenFamilyTrait;
+            use SessionMetadataTrait;
+        };
+        $lastUsedAt = new \DateTimeImmutable('-5 minutes');
+        $token->setRefreshToken('meta-token');
+        $token->setUsername('someone');
+        $token->setValid(new \DateTimeImmutable('+1 hour'));
+        $token->setFamily('meta-chain');
+        $token->setLastUsedAt($lastUsedAt);
+        $token->setIpAddress('203.0.113.5');
+        $token->setUserAgent('TestClient/1.0');
+
+        /** @var FamilyRefreshTokenManagerInterface&ListRefreshTokenManagerInterface&Stub $manager */
+        $manager = $this->createStubForIntersectionOfInterfaces([
+            FamilyRefreshTokenManagerInterface::class,
+            ListRefreshTokenManagerInterface::class,
+        ]);
+        $manager->method('findAllForUser')->willReturn([$token]);
+
+        $sessions = new SessionLister($manager)->forUser(UserCreator::create('someone'));
+
+        $this->assertCount(1, $sessions);
+        $this->assertSame($lastUsedAt, $sessions[0]->lastUsedAt);
+        $this->assertSame('203.0.113.5', $sessions[0]->ipAddress);
+        $this->assertSame('TestClient/1.0', $sessions[0]->userAgent);
     }
 
     private function store(string $token, string $username, int $ttl, string $family): void

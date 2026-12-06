@@ -13,6 +13,8 @@ use Gesdinet\JWTRefreshTokenBundle\Generator\RefreshTokenGeneratorInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenManagerInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\RevokeRefreshTokenManagerInterface;
+use Gesdinet\JWTRefreshTokenBundle\Model\SessionMetadataAwareRefreshTokenInterface;
+use Gesdinet\JWTRefreshTokenBundle\Model\SessionMetadataTrait;
 use Gesdinet\JWTRefreshTokenBundle\Request\Extractor\ExtractorInterface;
 use Gesdinet\JWTRefreshTokenBundle\Security\Exception\TokenNotFoundException;
 use Gesdinet\JWTRefreshTokenBundle\Security\Http\Authenticator\Token\PostRefreshTokenAuthenticationToken;
@@ -1571,5 +1573,28 @@ final class AttachRefreshTokenOnSuccessListenerTest extends TestCase
         $this->assertSame(RefreshTokenRevokedEvent::REASON_SINGLE_USE, $dispatched[0]->getReason());
         $this->assertInstanceOf(RefreshTokenCreatedEvent::class, $dispatched[1]);
         $this->assertSame($issued, $dispatched[1]->getRefreshToken());
+    }
+
+    public function testPopulatesSessionMetadataWhenTheTokenSupportsIt(): void
+    {
+        $issued = new class() extends \Gesdinet\JWTRefreshTokenBundle\Model\AbstractRefreshToken implements SessionMetadataAwareRefreshTokenInterface {
+            use SessionMetadataTrait;
+        };
+        $issued->setRefreshToken('meta-token');
+        $issued->setValid(new \DateTimeImmutable('+600 seconds'));
+
+        $this->refreshTokenGenerator->method('createForUserWithTtl')->willReturn($issued);
+
+        $request = Request::create('/', 'POST', [], [], [], [
+            'REMOTE_ADDR' => '198.51.100.42',
+            'HTTP_USER_AGENT' => str_repeat('A', 600),
+        ]);
+        $this->requestStack->method('getCurrentRequest')->willReturn($request);
+
+        $this->singleUseListener()->attachRefreshToken($this->eventFor($this->createStub(UserInterface::class)));
+
+        $this->assertInstanceOf(\DateTimeImmutable::class, $issued->getLastUsedAt());
+        $this->assertSame('198.51.100.42', $issued->getIpAddress());
+        $this->assertSame(str_repeat('A', 512), $issued->getUserAgent());
     }
 }
