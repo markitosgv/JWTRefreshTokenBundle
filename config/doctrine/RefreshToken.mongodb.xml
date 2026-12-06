@@ -9,8 +9,8 @@
         <id />
         <field field-name="refreshToken" type="string" unique="true" />
         <field field-name="username" type="string" />
-        <field field-name="valid" type="date"/>
+        <field field-name="valid" type="date_immutable"/>
         <field field-name="family" type="string" nullable="true"/>
-        <field field-name="familyValid" type="date" nullable="true"/>
+        <field field-name="familyValid" type="date_immutable" nullable="true"/>
     </mapped-superclass>
 </doctrine-mongo-mapping>
