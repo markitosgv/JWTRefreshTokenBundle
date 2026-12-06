@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use Gesdinet\JWTRefreshTokenBundle\Command\ClearInvalidRefreshTokensCommand;
+use Gesdinet\JWTRefreshTokenBundle\Command\ListSessionsCommand;
 use Gesdinet\JWTRefreshTokenBundle\Command\RevokeRefreshTokenCommand;
 use Gesdinet\JWTRefreshTokenBundle\EventListener\AttachRefreshTokenOnSuccessListener;
 use Gesdinet\JWTRefreshTokenBundle\EventListener\LogoutEventListener;
@@ -64,6 +65,7 @@ return static function (ContainerConfigurator $container): void {
             // there at all: the bundle works without one on any firewall
             param($vendor.'.firewall_options'),
             service('security.firewall.map')->nullOnInvalid(),
+            service('event_dispatcher')->nullOnInvalid(),
         ])
         ->tag('kernel.event_listener', [
             'event' => Events::AUTHENTICATION_SUCCESS,
@@ -154,6 +156,14 @@ return static function (ContainerConfigurator $container): void {
     $services->set(RevokeRefreshTokenCommand::class)
         ->args([
             service($vendor.'.refresh_token_manager'),
+            service('event_dispatcher')->nullOnInvalid(),
+        ])
+        ->tag('console.command');
+
+    $services->set(ListSessionsCommand::class)
+        ->args([
+            service($vendor.'.session_lister')->nullOnInvalid(),
+            service('event_dispatcher')->nullOnInvalid(),
         ])
         ->tag('console.command');
 

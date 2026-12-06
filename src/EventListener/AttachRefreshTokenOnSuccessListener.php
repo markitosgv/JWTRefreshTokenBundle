@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Gesdinet\JWTRefreshTokenBundle\EventListener;
 
+use Gesdinet\JWTRefreshTokenBundle\Event\RefreshTokenCreatedEvent;
+use Gesdinet\JWTRefreshTokenBundle\Event\RefreshTokenRevokedEvent;
 use Gesdinet\JWTRefreshTokenBundle\Generator\RefreshTokenGeneratorInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\FamilyAwareRefreshTokenInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface;
@@ -30,6 +32,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
  * @internal
@@ -68,6 +71,7 @@ final class AttachRefreshTokenOnSuccessListener
          */
         private readonly array $firewallOptions = [],
         private readonly ?FirewallMap $firewallMap = null,
+        private readonly ?EventDispatcherInterface $eventDispatcher = null,
     ) {
         $this->cookieSettings = array_merge([
             'enabled' => false,
@@ -258,7 +262,8 @@ final class AttachRefreshTokenOnSuccessListener
         if (null !== $refreshTokenString) {
             $issuedToken = $this->reuseExistingToken($refreshTokenString, $options, $data);
         } else {
-            $issuedToken = $this->issueReplacementToken($user, $options, $remainingTtl, $inheritedFamily, $inheritedFamilyValid);
+            $firewallName = $this->firewallMap?->getFirewallConfig($request)?->getName();
+            $issuedToken = $this->issueReplacementToken($user, $options, $remainingTtl, $inheritedFamily, $inheritedFamilyValid, $firewallName);
             $refreshTokenString = $issuedToken->getRefreshToken();
             $data[$options['token_parameter_name']] = $refreshTokenString;
 
@@ -293,6 +298,13 @@ final class AttachRefreshTokenOnSuccessListener
             $remainingTtl = $this->remainingTtl($refreshToken);
             $inheritedFamily = $refreshToken instanceof FamilyAwareRefreshTokenInterface ? $refreshToken->getFamily() : null;
             $inheritedFamilyValid = $refreshToken instanceof FamilyAwareRefreshTokenInterface ? $refreshToken->getFamilyValid() : null;
+
+            $this->eventDispatcher?->dispatch(new RefreshTokenRevokedEvent(
+                RefreshTokenRevokedEvent::REASON_SINGLE_USE,
+                $refreshToken,
+                $inheritedFamily,
+                $refreshToken->getUsername(),
+            ));
 
             return [$remainingTtl, $inheritedFamily, $inheritedFamilyValid];
         }
@@ -356,6 +368,7 @@ final class AttachRefreshTokenOnSuccessListener
         ?int $remainingTtl,
         ?string $inheritedFamily,
         ?\DateTimeInterface $inheritedFamilyValid,
+        ?string $firewallName = null,
     ): RefreshTokenInterface {
         // Starting the ttl over on every rotation means refreshing can be chained for as long
         // as the user keeps at it, so the replacement can be made to end when the token it
@@ -382,6 +395,7 @@ final class AttachRefreshTokenOnSuccessListener
         }
 
         $this->refreshTokenManager->save($refreshToken);
+        $this->eventDispatcher?->dispatch(new RefreshTokenCreatedEvent($refreshToken, $firewallName));
         $this->enforceTheTokenLimit($user, $options['max_tokens_per_user']);
 
         return $refreshToken;

@@ -1190,13 +1190,29 @@ same as no schedule, and the symptom is a table that quietly grows for months.
 
 ### Revoke a token
 
-If you want to revoke a single token you can use this command:
+If you want to revoke a single token or an entire session family you can use this command:
 
 ```bash
 php bin/console gesdinet:jwt:revoke TOKEN
+php bin/console gesdinet:jwt:revoke --family=FAMILY_ID
+```
+
+### List or end a user's sessions
+
+To inspect active sessions for a user or end a specific session family from the CLI:
+
+```bash
+php bin/console gesdinet:jwt:sessions someone@example.com
+php bin/console gesdinet:jwt:sessions someone@example.com --end=FAMILY_ID
 ```
 
 ## Events
+
+### Token Created and Revoked
+
+The bundle dispatches `Gesdinet\JWTRefreshTokenBundle\Event\RefreshTokenCreatedEvent` when a new
+refresh token is persisted, and `Gesdinet\JWTRefreshTokenBundle\Event\RefreshTokenRevokedEvent`
+when a token is spent by `single_use` rotation or revoked from the CLI.
 
 ### Token Refreshed
 

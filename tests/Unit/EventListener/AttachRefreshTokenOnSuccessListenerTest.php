@@ -6,6 +6,8 @@ namespace Gesdinet\JWTRefreshTokenBundle\Tests\Unit\EventListener;
 
 use DateTime;
 use Gesdinet\JWTRefreshTokenBundle\Entity\RefreshToken as EntityRefreshToken;
+use Gesdinet\JWTRefreshTokenBundle\Event\RefreshTokenCreatedEvent;
+use Gesdinet\JWTRefreshTokenBundle\Event\RefreshTokenRevokedEvent;
 use Gesdinet\JWTRefreshTokenBundle\EventListener\AttachRefreshTokenOnSuccessListener;
 use Gesdinet\JWTRefreshTokenBundle\Generator\RefreshTokenGeneratorInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface;
@@ -30,6 +32,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
  * The collaborators are built once in setUp(), so a test only sets expectations on the ones it
@@ -1520,5 +1523,53 @@ final class AttachRefreshTokenOnSuccessListenerTest extends TestCase
             self::RETURN_EXPIRATION,
             self::RETURN_EXPIRATION_PARAMETER_NAME
         );
+    }
+
+    public function testDispatchesAuditEventsOnSingleUseRotation(): void
+    {
+        $replaced = new EntityRefreshToken();
+        $replaced->setRefreshToken('old-token');
+        $replaced->setUsername('someone');
+        $replaced->setFamily('fam-1');
+        $replaced->setValid(new \DateTimeImmutable('+600 seconds'));
+
+        $issued = new EntityRefreshToken();
+        $issued->setRefreshToken('new-token');
+        $issued->setValid(new \DateTimeImmutable('+600 seconds'));
+
+        $this->refreshTokenManager->method('get')->willReturn($replaced);
+        $this->refreshTokenManager->method('delete')->willReturn(1);
+        $this->refreshTokenGenerator->method('createForUserWithTtl')->willReturn($issued);
+        $this->requestStack->method('getCurrentRequest')->willReturn(Request::create('/', 'POST'));
+        $this->extractor->method('getRefreshToken')->willReturn('old-token');
+
+        $dispatched = [];
+        $dispatcher = $this->createMock(EventDispatcherInterface::class);
+        $dispatcher->expects($this->exactly(2))
+            ->method('dispatch')
+            ->willReturnCallback(static function (object $event) use (&$dispatched): object {
+                $dispatched[] = $event;
+
+                return $event;
+            });
+
+        $listener = new AttachRefreshTokenOnSuccessListener(
+            $this->refreshTokenManager,
+            self::TTL,
+            $this->requestStack,
+            self::TOKEN_PARAMETER_NAME,
+            true,
+            $this->refreshTokenGenerator,
+            $this->extractor,
+            [],
+            eventDispatcher: $dispatcher,
+        );
+
+        $listener->attachRefreshToken($this->eventFor($this->createStub(UserInterface::class)));
+
+        $this->assertInstanceOf(RefreshTokenRevokedEvent::class, $dispatched[0]);
+        $this->assertSame(RefreshTokenRevokedEvent::REASON_SINGLE_USE, $dispatched[0]->getReason());
+        $this->assertInstanceOf(RefreshTokenCreatedEvent::class, $dispatched[1]);
+        $this->assertSame($issued, $dispatched[1]->getRefreshToken());
     }
 }
