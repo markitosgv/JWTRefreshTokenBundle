@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use Gesdinet\JWTRefreshTokenBundle\Command\ClearInvalidRefreshTokensCommand;
+use Gesdinet\JWTRefreshTokenBundle\Command\DoctorCommand;
 use Gesdinet\JWTRefreshTokenBundle\Command\ListSessionsCommand;
 use Gesdinet\JWTRefreshTokenBundle\Command\RevokeRefreshTokenCommand;
 use Gesdinet\JWTRefreshTokenBundle\EventListener\AttachRefreshTokenOnSuccessListener;
@@ -164,6 +165,14 @@ return static function (ContainerConfigurator $container): void {
         ->args([
             service($vendor.'.session_lister')->nullOnInvalid(),
             service('event_dispatcher')->nullOnInvalid(),
+        ])
+        ->tag('console.command');
+
+    $services->set(DoctorCommand::class)
+        ->args([
+            param($vendor.'.doctor.config'),
+            param('kernel.environment'),
+            param($vendor.'.check_paths'),
         ])
         ->tag('console.command');
 

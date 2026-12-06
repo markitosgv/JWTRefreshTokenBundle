@@ -78,6 +78,21 @@ final class GesdinetJWTRefreshTokenExtension extends ConfigurableExtension
         if (!$container->hasParameter('gesdinet_jwt_refresh_token.firewall_options')) {
             $container->setParameter('gesdinet_jwt_refresh_token.firewall_options', []);
         }
+
+        if (!$container->hasParameter('gesdinet_jwt_refresh_token.check_paths')) {
+            $container->setParameter('gesdinet_jwt_refresh_token.check_paths', []);
+        }
+
+        $container->setParameter('gesdinet_jwt_refresh_token.doctor.config', [
+            'single_use' => $mergedConfig['single_use'],
+            'hash_tokens' => $mergedConfig['hash_tokens']['enabled'],
+            'accept_stored_in_the_clear' => $mergedConfig['hash_tokens']['accept_stored_in_the_clear'],
+            'reuse_detection' => $mergedConfig['reuse_detection']['enabled'],
+            'rate_limiter' => $mergedConfig['rate_limiter']['enabled'],
+            'dbal_auto_create_table' => $mergedConfig['dbal_auto_create_table'],
+            'cookie_enabled' => true === ($mergedConfig['cookie']['enabled'] ?? false),
+            'cookie_secure' => true === ($mergedConfig['cookie']['secure'] ?? true),
+        ]);
     }
 
     /**
@@ -170,12 +185,6 @@ final class GesdinetJWTRefreshTokenExtension extends ConfigurableExtension
             throw new RuntimeException('API Platform cannot be detected. Try running "composer require api-platform/core".');
         }
         // @codeCoverageIgnoreEnd
-
-        // The paths come from the firewall, so the parameter has to exist even when the
-        // authenticator is not configured on one
-        if (!$container->hasParameter('gesdinet_jwt_refresh_token.check_paths')) {
-            $container->setParameter('gesdinet_jwt_refresh_token.check_paths', []);
-        }
 
         $container->setParameter('gesdinet_jwt_refresh_token.rate_limiter.enabled', $mergedConfig['rate_limiter']['enabled']);
 

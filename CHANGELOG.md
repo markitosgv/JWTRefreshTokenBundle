@@ -10,6 +10,7 @@
 * `DataCollector\RefreshTokenDataCollector` and Web Profiler panel registered automatically when `kernel.debug` is `true`
 * `OpenApi\OpenApiFactory` now documents `429 Too Many Requests` (with `Retry-After`) when `rate_limiter` is enabled and preserves custom `POST` operations already defined on a `check_path`
 * Opt-in `Model\SessionMetadataAwareRefreshTokenInterface` and `Model\SessionMetadataTrait` to record `lastUsedAt`, `ipAddress`, and `userAgent` on issued tokens and expose them on `Session\Session`
+* `gesdinet:jwt:doctor` diagnostic command to inspect refresh token configuration for common security and production pitfalls
 
 ### Fixed
 

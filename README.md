@@ -1206,6 +1206,14 @@ php bin/console gesdinet:jwt:sessions someone@example.com
 php bin/console gesdinet:jwt:sessions someone@example.com --end=FAMILY_ID
 ```
 
+### Diagnose configuration issues
+
+To inspect the bundle configuration for common security and production pitfalls:
+
+```bash
+php bin/console gesdinet:jwt:doctor
+```
+
 ### Session metadata (device, IP, last used)
 
 If your application builds an "Active Devices" UI, your custom refresh token entity can implement
