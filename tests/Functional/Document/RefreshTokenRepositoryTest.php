@@ -128,4 +128,36 @@ final class RefreshTokenRepositoryTest extends ODMTestCase
         $this->assertEmpty($repo->findBy(['username' => $users[0]->getUserIdentifier()]));
         $this->assertCount(1, $repo->findBy(['username' => $users[1]->getUserIdentifier()]));
     }
+
+    public function test_deletes_nothing_when_user_has_no_tokens_beyond_keep_limit(): void
+    {
+        $user = new User('under-limit@localhost');
+        $this->documentManager->persist($user);
+        $this->documentManager->persist($this->generator->createForUserWithTtl($user, 600));
+        $this->documentManager->flush();
+
+        $repo = $this->documentManager->getRepository(RefreshToken::class);
+        $this->assertInstanceOf(RefreshTokenRepository::class, $repo);
+
+        $this->assertSame(0, $repo->deleteAllButNewestForUser($user, 5));
+        $this->assertCount(1, $repo->findBy(['username' => $user->getUserIdentifier()]));
+    }
+
+    public function test_retrieves_invalid_tokens_in_batches_with_offset(): void
+    {
+        for ($i = 1; $i <= 3; ++$i) {
+            $user = new User(sprintf('batch-user-%d@localhost', $i));
+            $token = $this->generator->createForUserWithTtl($user, -600);
+
+            $this->documentManager->persist($user);
+            $this->documentManager->persist($token);
+        }
+
+        $this->documentManager->flush();
+
+        $repo = $this->documentManager->getRepository(RefreshToken::class);
+        $this->assertInstanceOf(RefreshTokenRepository::class, $repo);
+
+        $this->assertCount(1, iterator_to_array($repo->findInvalidBatch(null, 2, 2)));
+    }
 }
