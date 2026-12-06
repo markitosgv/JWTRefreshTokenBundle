@@ -264,8 +264,7 @@ final class AttachRefreshTokenOnSuccessListener
             $issuedToken = $this->reuseExistingToken($refreshTokenString, $options, $data);
         } else {
             $firewallName = $this->firewallMap?->getFirewallConfig($request)?->getName();
-            $issuedToken = $this->issueReplacementToken($user, $options, $remainingTtl, $inheritedFamily, $inheritedFamilyValid, $firewallName, $request);
-            $refreshTokenString = $issuedToken->getRefreshToken();
+            [$issuedToken, $refreshTokenString] = $this->issueReplacementToken($user, $options, $remainingTtl, $inheritedFamily, $inheritedFamilyValid, $firewallName, $request);
             $data[$options['token_parameter_name']] = $refreshTokenString;
 
             if ($options['return_expiration']) {
@@ -362,6 +361,8 @@ final class AttachRefreshTokenOnSuccessListener
      *     max_session_lifetime: ?int,
      *     max_tokens_per_user: int<1, max>|null,
      * } $options
+     *
+     * @return array{RefreshTokenInterface, ?string} the token as stored, and its value as the client is to be given it
      */
     private function issueReplacementToken(
         UserInterface $user,
@@ -371,7 +372,7 @@ final class AttachRefreshTokenOnSuccessListener
         ?\DateTimeInterface $inheritedFamilyValid,
         ?string $firewallName = null,
         ?Request $request = null,
-    ): RefreshTokenInterface {
+    ): array {
         // Starting the ttl over on every rotation means refreshing can be chained for as long
         // as the user keeps at it, so the replacement can be made to end when the token it
         // replaces would have
@@ -400,11 +401,15 @@ final class AttachRefreshTokenOnSuccessListener
             self::populateSessionMetadata($refreshToken, $request);
         }
 
+        // Read before storing: a manager that hashes the token keeps the hash on the model, and the
+        // client has to be given the value it can present, which is not the one in storage
+        $refreshTokenString = $refreshToken->getRefreshToken();
+
         $this->refreshTokenManager->save($refreshToken);
         $this->eventDispatcher?->dispatch(new RefreshTokenCreatedEvent($refreshToken, $firewallName));
         $this->enforceTheTokenLimit($user, $options['max_tokens_per_user']);
 
-        return $refreshToken;
+        return [$refreshToken, $refreshTokenString];
     }
 
     private static function populateSessionMetadata(SessionMetadataAwareRefreshTokenInterface $refreshToken, Request $request): void
