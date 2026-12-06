@@ -84,11 +84,7 @@
             request is the one dropped, because phpstan runs at level 10 here and its objection is
             about code rather than about an annotation.
         -->
-        <MissingPureAnnotation>
-            <errorLevel type="suppress">
-                <file name="src/Session/SessionLister.php" />
-            </errorLevel>
-        </MissingPureAnnotation>
+
 
         <!--
             doctrine/dbal 4.5 deprecated the mutable schema API this builds a table with, in favour
@@ -108,11 +104,7 @@
             setData() returns whatever Symfony's JsonResponse returns, which is typed `static` and
             which psalm cannot prove is this same instance. The signature matches the parent's.
         -->
-        <InvalidReturnStatement>
-            <errorLevel type="suppress">
-                <file name="src/Http/RefreshAuthenticationFailureResponse.php" />
-            </errorLevel>
-        </InvalidReturnStatement>
+
 
         <!--
             $headers belongs to Symfony's JsonResponse and is set by its constructor, which psalm

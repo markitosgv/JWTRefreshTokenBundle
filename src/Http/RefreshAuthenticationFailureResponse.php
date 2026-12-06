@@ -26,6 +26,7 @@ final class RefreshAuthenticationFailureResponse extends JsonResponse
     #[\Override]
     public function setData(mixed $data = []): static
     {
+        /** @psalm-suppress InvalidReturnStatement */
         return parent::setData((array) $data + ['code' => $this->statusCode, 'message' => $this->message]);
     }
 

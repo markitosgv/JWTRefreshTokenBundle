@@ -560,7 +560,7 @@ final readonly class RefreshTokenManager implements ExpiredRefreshTokenManagerIn
 
         return match ($type) {
             Types::DATETIME_IMMUTABLE, Types::DATETIMETZ_IMMUTABLE, Types::DATE_IMMUTABLE, Types::TIME_IMMUTABLE => $value instanceof \DateTimeImmutable ? $value : \DateTimeImmutable::createFromInterface($value),
-            Types::DATETIME_MUTABLE, Types::DATETIMETZ_MUTABLE, Types::DATE_MUTABLE, Types::TIME_MUTABLE => $value instanceof \DateTime ? $value : \DateTime::createFromImmutable($value),
+            'datetime', 'datetimetz', 'date', 'time' => $value instanceof \DateTime ? $value : \DateTime::createFromImmutable($value),
             default => $value,
         };
     }

@@ -111,6 +111,8 @@ final readonly class SessionLister
 
     /**
      * @param non-empty-list<RefreshTokenInterface> $tokens
+     *
+     * @psalm-suppress MissingPureAnnotation
      */
     private function sessionFor(?string $family, array $tokens, ?string $currentRefreshToken): Session
     {
@@ -147,6 +149,9 @@ final readonly class SessionLister
         );
     }
 
+    /**
+     * @psalm-pure
+     */
     private static function laterDate(?\DateTimeInterface $current, ?\DateTimeInterface $candidate): ?\DateTimeInterface
     {
         if (null === $candidate) {
