@@ -575,4 +575,33 @@ final class GesdinetJWTRefreshTokenExtensionTest extends AbstractExtensionTestCa
         $this->container->addCompilerPass(new ValidateDBALConnectionCompilerPass());
         $this->compile();
     }
+
+    public function test_cleanup_schedule_services_are_not_registered_by_default(): void
+    {
+        $this->load([
+            'refresh_token_class' => RefreshTokenEntity::class,
+            'object_manager' => 'doctrine.orm.entity_manager',
+        ]);
+
+        $this->assertContainerBuilderNotHasService('gesdinet_jwt_refresh_token.scheduler.clear_expired_handler');
+        $this->assertContainerBuilderNotHasService('gesdinet_jwt_refresh_token.scheduler.cleanup_provider');
+    }
+
+    public function test_cleanup_schedule_registers_scheduler_services_when_enabled(): void
+    {
+        $this->load([
+            'refresh_token_class' => RefreshTokenEntity::class,
+            'object_manager' => 'doctrine.orm.entity_manager',
+            'cleanup_schedule' => [
+                'enabled' => true,
+                'frequency' => '6 hours',
+                'direct' => false,
+            ],
+        ]);
+
+        $this->assertContainerBuilderHasParameter('gesdinet_jwt_refresh_token.cleanup_schedule.frequency', '6 hours');
+        $this->assertContainerBuilderHasParameter('gesdinet_jwt_refresh_token.cleanup_schedule.direct', false);
+        $this->assertContainerBuilderHasService('gesdinet_jwt_refresh_token.scheduler.clear_expired_handler');
+        $this->assertContainerBuilderHasService('gesdinet_jwt_refresh_token.scheduler.cleanup_provider');
+    }
 }

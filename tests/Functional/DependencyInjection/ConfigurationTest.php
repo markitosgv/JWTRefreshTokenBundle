@@ -535,4 +535,35 @@ final class ConfigurationTest extends TestCase
             ],
         ]);
     }
+
+    public function test_cleanup_schedule_is_disabled_by_default(): void
+    {
+        $this->assertProcessedConfigurationEquals(
+            [[]],
+            [
+                'cleanup_schedule' => [
+                    'enabled' => false,
+                    'frequency' => '1 day',
+                    'direct' => true,
+                ],
+            ],
+            'cleanup_schedule'
+        );
+    }
+
+    public function test_cleanup_schedule_rejects_invalid_frequency(): void
+    {
+        $this->assertConfigurationIsInvalid(
+            [
+                [
+                    'refresh_token_class' => RefreshToken::class,
+                    'cleanup_schedule' => [
+                        'enabled' => true,
+                        'frequency' => true,
+                    ],
+                ],
+            ],
+            'The "frequency" option must be a string or integer.'
+        );
+    }
 }

@@ -894,6 +894,21 @@ application listening for their removal wants instead.
 Available with the Doctrine ORM, MongoDB ODM and DBAL backends. A repository of your own gains it by
 implementing `DeleteExpiredRefreshTokenRepositoryInterface`.
 
+### Automatic cleanup with Symfony Scheduler
+
+When `symfony/scheduler` is installed, you can let the bundle schedule periodic cleanup instead of
+setting up a system cron job:
+
+```yaml
+gesdinet_jwt_refresh_token:
+    cleanup_schedule:
+        enabled: true
+        frequency: '1 day' # any interval accepted by RecurringMessage::every()
+        direct: true       # uses revokeAllExpired() when available, falling back to batch deletion
+```
+
+Consume the `scheduler_gesdinet_jwt_refresh_token` transport with `bin/console messenger:consume scheduler_gesdinet_jwt_refresh_token`.
+
 ### Use another class for refresh tokens
 
 You can define your own refresh token class for your project by creating a class extending from the classes provided by this bundle. This also allows you to customize the refresh token, i.e. to add extra data to the token.

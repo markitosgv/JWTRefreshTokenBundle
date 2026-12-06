@@ -228,6 +228,7 @@ final class Configuration implements ConfigurationInterface
 
         $this->addDbalColumnsNode($rootNode);
         $this->addCookieNode($rootNode);
+        $this->addCleanupScheduleNode($rootNode);
         $this->addValidationRules($rootNode);
 
         return $treeBuilder;
@@ -304,6 +305,32 @@ final class Configuration implements ConfigurationInterface
                         ->scalarNode('secure')->defaultTrue()->end()
                         ->scalarNode('partitioned')->defaultFalse()->end()
                         ->scalarNode('remove_token_from_body')->defaultTrue()->end()
+                    ->end()
+                ->end()
+            ->end();
+    }
+
+    private function addCleanupScheduleNode(ArrayNodeDefinition $rootNode): void
+    {
+        $rootNode
+            ->children()
+                ->arrayNode('cleanup_schedule')
+                    ->canBeEnabled()
+                    ->info('Schedules automatic cleanup of expired refresh tokens via Symfony Scheduler. Off by default. Needs symfony/scheduler.')
+                    ->children()
+                        ->scalarNode('frequency')
+                            ->defaultValue('1 day')
+                            ->cannotBeEmpty()
+                            ->info('How often expired tokens are cleared, as any frequency accepted by RecurringMessage::every().')
+                            ->validate()
+                                ->ifTrue(static fn (mixed $v): bool => !is_string($v) && !is_int($v))
+                                ->thenInvalid('The "frequency" option must be a string or integer.')
+                            ->end()
+                        ->end()
+                        ->booleanNode('direct')
+                            ->defaultTrue()
+                            ->info('When true and the manager supports it, deletes expired rows directly without hydrating them.')
+                        ->end()
                     ->end()
                 ->end()
             ->end();

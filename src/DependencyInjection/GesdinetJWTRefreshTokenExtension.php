@@ -24,11 +24,12 @@ use Symfony\Component\DependencyInjection\Exception\RuntimeException;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 use Symfony\Component\HttpKernel\DependencyInjection\ConfigurableExtension;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
+use Symfony\Component\Scheduler\ScheduleProviderInterface;
 
 /**
  * @internal
  *
- * @phpstan-type MergedConfig array{ttl: int, ttl_update: bool, block_jwts_on_revocation: array{enabled: bool, cache: string, ttl: int, user_claim: string}, rate_limiter: array{enabled: bool, limiter: string, key: string}, reuse_detection: array{enabled: bool, cache: string, ttl: int}, max_session_lifetime: int|null, max_tokens_per_user: int|null, single_use: bool, single_use_ttl_update: bool, token_parameter_name: string, cookie?: array<string, mixed>, return_expiration: bool, return_expiration_parameter_name: string, refresh_token_class: class-string<\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface>, default_invalid_batch_size: int, refresh_token_manager: string|null, cache_pool: string|null, api_platform: array{enabled: bool}, block_previous_jwt: bool, hash_tokens: array{enabled: bool, accept_stored_in_the_clear: bool}, object_manager: string|null, dbal_connection: string|null, dbal_table_name: string, dbal_auto_create_table: bool, dbal_columns: array<string, array{name: string, type: string}>}
+ * @phpstan-type MergedConfig array{ttl: int, ttl_update: bool, block_jwts_on_revocation: array{enabled: bool, cache: string, ttl: int, user_claim: string}, rate_limiter: array{enabled: bool, limiter: string, key: string}, reuse_detection: array{enabled: bool, cache: string, ttl: int}, cleanup_schedule: array{enabled: bool, frequency: string|int, direct: bool}, max_session_lifetime: int|null, max_tokens_per_user: int|null, single_use: bool, single_use_ttl_update: bool, token_parameter_name: string, cookie?: array<string, mixed>, return_expiration: bool, return_expiration_parameter_name: string, refresh_token_class: class-string<\Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface>, default_invalid_batch_size: int, refresh_token_manager: string|null, cache_pool: string|null, api_platform: array{enabled: bool}, block_previous_jwt: bool, hash_tokens: array{enabled: bool, accept_stored_in_the_clear: bool}, object_manager: string|null, dbal_connection: string|null, dbal_table_name: string, dbal_auto_create_table: bool, dbal_columns: array<string, array{name: string, type: string}>}
  */
 final class GesdinetJWTRefreshTokenExtension extends ConfigurableExtension
 {
@@ -47,6 +48,7 @@ final class GesdinetJWTRefreshTokenExtension extends ConfigurableExtension
 
         $this->registerBaseParameters($container, $mergedConfig);
         $this->configureSecurityFeatures($container, $loader, $mergedConfig);
+        $this->configureCleanupSchedule($container, $loader, $mergedConfig);
         $this->configureApiPlatform($container, $loader, $mergedConfig);
         $this->configurePersistence($container, $loader, $mergedConfig);
     }
@@ -126,6 +128,27 @@ final class GesdinetJWTRefreshTokenExtension extends ConfigurableExtension
             $container->setParameter('gesdinet_jwt_refresh_token.reuse_detection.ttl', $mergedConfig['reuse_detection']['ttl']);
             $loader->load('reuse_detection.php');
         }
+    }
+
+    /**
+     * @param MergedConfig $mergedConfig
+     */
+    private function configureCleanupSchedule(ContainerBuilder $container, PhpFileLoader $loader, array $mergedConfig): void
+    {
+        if (!$mergedConfig['cleanup_schedule']['enabled']) {
+            return;
+        }
+
+        // @codeCoverageIgnoreStart
+        if (!interface_exists(ScheduleProviderInterface::class)) {
+            throw new RuntimeException('The "cleanup_schedule" option needs the Symfony Scheduler component. Try running "composer require symfony/scheduler".');
+        }
+        // @codeCoverageIgnoreEnd
+
+        $container->setParameter('gesdinet_jwt_refresh_token.cleanup_schedule.frequency', $mergedConfig['cleanup_schedule']['frequency']);
+        $container->setParameter('gesdinet_jwt_refresh_token.cleanup_schedule.direct', $mergedConfig['cleanup_schedule']['direct']);
+
+        $loader->load('cleanup_schedule.php');
     }
 
     /**
