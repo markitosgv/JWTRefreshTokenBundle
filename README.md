@@ -1350,6 +1350,13 @@ security:
 Putting any of those under `gesdinet_jwt_refresh_token` fails with `Unrecognized option`, since the
 bundle has no `logout` node.
 
+## Symfony Profiler
+
+When `kernel.debug` is `true` and `symfony/web-profiler-bundle` is installed, the bundle registers
+a `JWT Refresh` panel in the Symfony Web Debug Toolbar and Profiler showing the active storage
+backend, enabled security features, and refresh token events recorded during the request without
+exposing raw token values.
+
 For additional details on configuring the JWTRefreshTokenBundle, refer to the
 [main documentation](https://github.com/markitosgv/JWTRefreshTokenBundle) or other sections of this
 repository.

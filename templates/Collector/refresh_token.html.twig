@@ -1,0 +1,105 @@
+{% extends '@WebProfiler/Profiler/layout.html.twig' %}
+
+{% block toolbar %}
+    {% set icon %}
+        <span class="sf-toolbar-value">JWT Refresh</span>
+    {% endset %}
+
+    {% set text %}
+        <div class="sf-toolbar-info-piece">
+            <b>Backend</b>
+            <span>{{ collector.backend }}</span>
+        </div>
+        <div class="sf-toolbar-info-piece">
+            <b>Single use</b>
+            <span>{{ collector.config.single_use ? 'yes' : 'no' }}</span>
+        </div>
+        <div class="sf-toolbar-info-piece">
+            <b>Hash tokens</b>
+            <span>{{ collector.config.hash_tokens ? 'yes' : 'no' }}</span>
+        </div>
+        <div class="sf-toolbar-info-piece">
+            <b>Events</b>
+            <span>{{ collector.eventCount }}</span>
+        </div>
+    {% endset %}
+
+    {{ include('@WebProfiler/Profiler/toolbar_item.html.twig', { link: profiler_url }) }}
+{% endblock %}
+
+{% block menu %}
+    <span class="label">
+        <strong>JWT Refresh Token</strong>
+        {% if collector.eventCount > 0 %}
+            <span class="count">{{ collector.eventCount }}</span>
+        {% endif %}
+    </span>
+{% endblock %}
+
+{% block panel %}
+    <h2>JWT Refresh Token</h2>
+
+    <div class="metrics">
+        <div class="metric">
+            <span class="value">{{ collector.backend }}</span>
+            <span class="label">Storage backend</span>
+        </div>
+        <div class="metric">
+            <span class="value">{{ collector.config.ttl }}s</span>
+            <span class="label">TTL</span>
+        </div>
+        <div class="metric">
+            <span class="value">{{ collector.eventCount }}</span>
+            <span class="label">Events</span>
+        </div>
+    </div>
+
+    <h3>Configuration</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Feature</th>
+                <th>Enabled</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td>Single use</td><td>{{ collector.config.single_use ? 'Yes' : 'No' }}</td></tr>
+            <tr><td>Hash tokens</td><td>{{ collector.config.hash_tokens ? 'Yes' : 'No' }}</td></tr>
+            <tr><td>Reuse detection</td><td>{{ collector.config.reuse_detection ? 'Yes' : 'No' }}</td></tr>
+            <tr><td>Rate limiter</td><td>{{ collector.config.rate_limiter ? 'Yes' : 'No' }}</td></tr>
+            <tr><td>Block previous JWT</td><td>{{ collector.config.block_previous_jwt ? 'Yes' : 'No' }}</td></tr>
+            <tr><td>Block JWTs on revocation</td><td>{{ collector.config.block_jwts_on_revocation ? 'Yes' : 'No' }}</td></tr>
+            <tr><td>Cookie transport</td><td>{{ collector.config.cookie ? 'Yes' : 'No' }}</td></tr>
+        </tbody>
+    </table>
+
+    <h3>Events</h3>
+    {% if collector.events is empty %}
+        <div class="empty">
+            <p>No refresh token events were dispatched during this request.</p>
+        </div>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Type</th>
+                    <th>User</th>
+                    <th>Family</th>
+                    <th>Firewall</th>
+                    <th>Reason</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for event in collector.events %}
+                    <tr>
+                        <td>{{ event.type }}</td>
+                        <td>{{ event.username ?? '-' }}</td>
+                        <td>{{ event.family ?? '-' }}</td>
+                        <td>{{ event.firewall ?? '-' }}</td>
+                        <td>{{ event.reason ?? '-' }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

@@ -604,4 +604,21 @@ final class GesdinetJWTRefreshTokenExtensionTest extends AbstractExtensionTestCa
         $this->assertContainerBuilderHasService('gesdinet_jwt_refresh_token.scheduler.clear_expired_handler');
         $this->assertContainerBuilderHasService('gesdinet_jwt_refresh_token.scheduler.cleanup_provider');
     }
+
+    public function test_profiler_data_collector_is_registered_only_in_debug_mode(): void
+    {
+        $this->container->setParameter('kernel.debug', false);
+        $this->load([
+            'refresh_token_class' => RefreshTokenEntity::class,
+            'object_manager' => 'doctrine.orm.entity_manager',
+        ]);
+        $this->assertContainerBuilderNotHasService('gesdinet_jwt_refresh_token.data_collector');
+
+        $this->container->setParameter('kernel.debug', true);
+        $this->load([
+            'refresh_token_class' => RefreshTokenEntity::class,
+            'object_manager' => 'doctrine.orm.entity_manager',
+        ]);
+        $this->assertContainerBuilderHasService('gesdinet_jwt_refresh_token.data_collector');
+    }
 }

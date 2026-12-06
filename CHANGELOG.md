@@ -7,6 +7,7 @@
 * Optional `cleanup_schedule` configuration integrating with `symfony/scheduler` to clear expired refresh tokens periodically via `ClearExpiredRefreshTokensMessage` and `RefreshTokenCleanupScheduleProvider`
 * `gesdinet:jwt:sessions` console command to list active sessions for a user and end a session with `--end`, plus `--family` on `gesdinet:jwt:revoke`
 * `Event\RefreshTokenCreatedEvent` and `Event\RefreshTokenRevokedEvent` dispatched on token issuance, single-use rotation, and CLI revocation
+* `DataCollector\RefreshTokenDataCollector` and Web Profiler panel registered automatically when `kernel.debug` is `true`
 
 ### Fixed
 

@@ -50,6 +50,7 @@ final class GesdinetJWTRefreshTokenExtension extends ConfigurableExtension
         $this->configureSecurityFeatures($container, $loader, $mergedConfig);
         $this->configureCleanupSchedule($container, $loader, $mergedConfig);
         $this->configureApiPlatform($container, $loader, $mergedConfig);
+        $this->configureProfiler($container, $loader, $mergedConfig);
         $this->configurePersistence($container, $loader, $mergedConfig);
     }
 
@@ -177,6 +178,37 @@ final class GesdinetJWTRefreshTokenExtension extends ConfigurableExtension
         }
 
         $loader->load('api_platform.php');
+    }
+
+    /**
+     * @param MergedConfig $mergedConfig
+     */
+    private function configureProfiler(ContainerBuilder $container, PhpFileLoader $loader, array $mergedConfig): void
+    {
+        if (!$container->hasParameter('kernel.debug') || true !== $container->getParameter('kernel.debug')) {
+            return;
+        }
+
+        $backend = match (true) {
+            null !== $mergedConfig['refresh_token_manager'] => 'custom',
+            null !== $mergedConfig['cache_pool'] => 'cache',
+            null !== $mergedConfig['dbal_connection'] => 'dbal',
+            default => 'doctrine',
+        };
+
+        $container->setParameter('gesdinet_jwt_refresh_token.profiler.backend', $backend);
+        $container->setParameter('gesdinet_jwt_refresh_token.profiler.config', [
+            'ttl' => $mergedConfig['ttl'],
+            'single_use' => $mergedConfig['single_use'],
+            'hash_tokens' => $mergedConfig['hash_tokens']['enabled'],
+            'reuse_detection' => $mergedConfig['reuse_detection']['enabled'],
+            'rate_limiter' => $mergedConfig['rate_limiter']['enabled'],
+            'block_previous_jwt' => $mergedConfig['block_previous_jwt'],
+            'block_jwts_on_revocation' => $mergedConfig['block_jwts_on_revocation']['enabled'],
+            'cookie' => true === ($mergedConfig['cookie']['enabled'] ?? false),
+        ]);
+
+        $loader->load('profiler.php');
     }
 
     /**
