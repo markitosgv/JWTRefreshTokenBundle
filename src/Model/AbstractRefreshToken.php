@@ -12,7 +12,7 @@
 namespace Gesdinet\JWTRefreshTokenBundle\Model;
 
 use DateTimeInterface;
-use DateTime;
+use DateTimeImmutable;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -38,13 +38,13 @@ abstract class AbstractRefreshToken implements RefreshTokenInterface
     #[\Override]
     public static function createForUserWithTtl(string $refreshToken, UserInterface $user, int $ttl): static
     {
-        $valid = new DateTime();
+        $valid = new DateTimeImmutable();
 
         // Explicitly check for a negative number based on a behavior change in PHP 8.2, see https://github.com/php/php-src/issues/9950
         if ($ttl > 0) {
-            $valid->modify('+'.$ttl.' seconds');
+            $valid = $valid->modify('+'.$ttl.' seconds');
         } elseif ($ttl < 0) {
-            $valid->modify($ttl.' seconds');
+            $valid = $valid->modify($ttl.' seconds');
         }
 
         $model = new static();
@@ -125,6 +125,6 @@ abstract class AbstractRefreshToken implements RefreshTokenInterface
     #[\Override]
     public function isValid(): bool
     {
-        return null !== $this->valid && $this->valid >= new DateTime();
+        return null !== $this->valid && $this->valid >= new DateTimeImmutable();
     }
 }

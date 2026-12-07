@@ -173,7 +173,7 @@ final readonly class TableSchemaManager
             ],
             'valid' => [
                 'name' => 'valid',
-                'type' => Types::DATETIME_MUTABLE,
+                'type' => Types::DATETIME_IMMUTABLE,
             ],
         ];
     }

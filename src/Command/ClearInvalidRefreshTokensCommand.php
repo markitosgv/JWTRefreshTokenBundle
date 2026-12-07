@@ -11,7 +11,7 @@
 
 namespace Gesdinet\JWTRefreshTokenBundle\Command;
 
-use DateTime;
+use DateTimeImmutable;
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenInterface;
 use Gesdinet\JWTRefreshTokenBundle\Model\RefreshTokenManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -38,7 +38,7 @@ final class ClearInvalidRefreshTokensCommand extends Command
     #[\Override]
     protected function configure(): void
     {
-        $this->addArgument('datetime', InputArgument::OPTIONAL, 'An optional date, all tokens before this date will be removed; the value should be able to be parsed by DateTime.', 'now');
+        $this->addArgument('datetime', InputArgument::OPTIONAL, 'An optional date, all tokens before this date will be removed; the value should be able to be parsed by DateTimeImmutable.', 'now');
         $this->addOption('batch-size', 'b', InputOption::VALUE_REQUIRED, 'Number of tokens to process per batch', $this->defaultBatchSize);
         $this->setHelp(
             <<<'EOT'
@@ -67,7 +67,7 @@ final class ClearInvalidRefreshTokensCommand extends Command
             return Command::INVALID;
         }
 
-        $datetime = new DateTime($datetimeArgument);
+        $datetime = new DateTimeImmutable($datetimeArgument);
         $batchSize = (int) $batchSizeOption;
 
         // A batch of zero or less reads nothing, so the command would report that there was
