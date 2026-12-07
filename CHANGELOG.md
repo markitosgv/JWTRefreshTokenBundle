@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## 3.2.1
 
 ### Fixed
 
-* With `hash_tokens` on, a login or a refresh answered with the stored hash of the new refresh token (`sha256$…`) in the response body and in the cookie, rather than with the token. That value is refused by design, so no client could refresh or log out with what it had been given. 3.2.0 read the value from the model after saving it, when the hashing manager has already replaced it with its hash; it is read before the token is stored again, as it was up to 3.1.0
+* With `hash_tokens` on, a login or a refresh answered with the stored hash of the new refresh token (`sha256$…`) in the response body and in the cookie, rather than with the token. That value is refused by design, so no client could refresh or log out with what it had been given. 3.2.0 read the value from the model after saving it, when the hashing manager has already replaced it with its hash; it is read before the token is stored again, as it was up to 3.1.0 ([#441](https://github.com/markitosgv/JWTRefreshTokenBundle/issues/441), [#442](https://github.com/markitosgv/JWTRefreshTokenBundle/pull/442))
 
 ## 3.2.0
 
