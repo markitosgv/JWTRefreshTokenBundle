@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## 2.3.1
 
 ### Changed
 
-* Map `valid` as `datetime_immutable` instead of `datetime` in the Doctrine ORM mapping and the DBAL schema/manager defaults, and build `DateTimeImmutable` instances across the model, repositories, the authenticator and the clearing command. Avoids the `DateTimeType` deprecation introduced in Doctrine DBAL 4.6 while keeping `DateTimeInterface` on all public getters and setters and preserving custom `dbal_columns` overrides. Backport of the 3.2.0 change to the 2.x line ([#438](https://github.com/markitosgv/JWTRefreshTokenBundle/issues/438), [#439](https://github.com/markitosgv/JWTRefreshTokenBundle/issues/439))
+* Map `valid` as `datetime_immutable` instead of `datetime` in the Doctrine ORM mapping and the DBAL schema/manager defaults, and build `DateTimeImmutable` instances across the model, repositories, the authenticator and the clearing command. Avoids the `DateTimeType` deprecation introduced in Doctrine DBAL 4.6 while keeping `DateTimeInterface` on all public getters and setters and preserving custom `dbal_columns` overrides. Backport of the 3.2.0 change to the 2.x line ([#438](https://github.com/markitosgv/JWTRefreshTokenBundle/issues/438), [#439](https://github.com/markitosgv/JWTRefreshTokenBundle/issues/439), [#440](https://github.com/markitosgv/JWTRefreshTokenBundle/pull/440))
 
 ## 2.3.0
 
